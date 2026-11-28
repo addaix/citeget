@@ -16,6 +16,8 @@ use `/acquire-references` instead. (That skill now also falls back to this
 fetch behavior automatically when academic strategies fail and the reference
 has a URL.)
 
+**A share link (Dropbox, Google Drive) or a media URL that a web app takes from its user** is not this skill's job. In the page, use [deshare](https://github.com/thorwhalen/deshare) (npm): `npx deshare resolve '<link>'` says what the link is, what an `<audio>` element plays without CORS, and whether reading it needs a proxy or a Google browser key. On the agent's side (Python), `graze.share_links` turns a share link into its direct download URL before fetching.
+
 ## When to use this vs. acquire-references
 
 | Use this skill | Use `/acquire-references` |
