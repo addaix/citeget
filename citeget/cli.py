@@ -430,7 +430,7 @@ def number(draft: str, registry: str, *, output: str = ""):
         result = number_file(draft, registry, output or None)
     except (KeyError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
-        return 1
+        raise SystemExit(1)
     if not output:
         print(result.text, end="")
     print(

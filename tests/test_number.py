@@ -1,6 +1,7 @@
 """Tests for citeget.number: keyed citations -> Vancouver numbers + REFERENCES."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,6 +11,8 @@ import pytest
 from citeget.number import UnknownCitationKey, number_citations, number_file
 
 ROOT = Path(__file__).resolve().parents[1]  # so `-m citeget` runs this checkout
+
+ENV = {**os.environ, "PYTHONPATH": str(ROOT)}
 
 REG = {
     "a": ["Alpha", "https://a.example", "opened"],
@@ -80,8 +83,8 @@ def test_files_and_cli(tmp_path):
     number_file(tmp_path / "d.md", tmp_path / "r.json", out)
     assert "[1] [Beta]" in out.read_text()
     cli = [sys.executable, "-m", "citeget", "number", str(tmp_path / "d.md"), str(tmp_path / "r.json")]
-    ok = subprocess.run(cli, capture_output=True, text=True, cwd=ROOT)
+    ok = subprocess.run(cli, capture_output=True, text=True, env=ENV)
     assert ok.returncode == 0 and "Hi [1]." in ok.stdout and "not cited: a, c" in ok.stderr
     (tmp_path / "bad.md").write_text("[@nope]")
-    bad = subprocess.run(cli[:4] + [str(tmp_path / "bad.md"), str(tmp_path / "r.json")], capture_output=True, text=True, cwd=ROOT)
+    bad = subprocess.run(cli[:4] + [str(tmp_path / "bad.md"), str(tmp_path / "r.json")], capture_output=True, text=True, env=ENV)
     assert bad.returncode == 1 and "nope" in bad.stderr
