@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-30T22:05:14Z",
+  "built_at": "2026-11-30T22:08:28Z",
   "package": {
     "name": "citeget",
-    "version": "0.2.32",
+    "version": "0.2.33",
     "display_name": "citeget",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "2c750d3cc638825ce888e4592a5b6309afa171e3",
-    "short_commit": "2c750d3",
+    "commit": "e037a54ccdbb3ce0d6c87566e4171c89ea93afb5",
+    "short_commit": "e037a54",
     "branch": "main",
     "tags": [
-      "0.2.32"
+      "0.2.33"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/citeget",
-    "commit_url": "https://github.com/addaix/citeget/commit/2c750d3cc638825ce888e4592a5b6309afa171e3",
+    "commit_url": "https://github.com/addaix/citeget/commit/e037a54ccdbb3ce0d6c87566e4171c89ea93afb5",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/citeget",
-    "sha": "d2d90278fbd6a1b239c9c9c82f61c8c2a22cf615",
+    "sha": "d96d048edb587f95f8a40c6e330145d403fa2f90",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46523057917",
-    "run_url": "https://github.com/addaix/citeget/actions/runs/46523057917",
+    "run_id": "46523624132",
+    "run_url": "https://github.com/addaix/citeget/actions/runs/46523624132",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -63,13 +63,15 @@
   "pypi": {
     "checked": true,
     "latest": "0.2.32",
-    "relation": "same",
+    "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 2c750d3cc638825ce888e4592a5b6309afa171e3\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout e037a54ccdbb3ce0d6c87566e4171c89ea93afb5\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.2.33) is ahead of the latest release on PyPI (0.2.32): these docs describe unreleased code."
+    ]
   }
 }
