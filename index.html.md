@@ -70,6 +70,32 @@ Output files:
 - `{datetime}_missed_references.md` — what couldn’t be found and why
 - `{datetime}__acquisition_log.txt` — every search attempt (TSV)
 
+### Numbering keyed citations
+
+Cite by key in a Markdown draft (`[@rc26]`, `[@a; @b]`), keep a registry of `key: {title, url, note}` (JSON; YAML too if `pyyaml` is installed), and let one command number them in order of first citation (a repeated source reuses its number) and append a REFERENCES section of named hyperlinks. Moving a paragraph never breaks a number. An unknown key is an error; registry entries never cited are listed.
+
+```bash
+citeget number draft.md refs.json --output report.md
+```
+
+```python
+from citeget.number import number_citations
+
+out = number_citations(
+    "Games are hits-driven [@a]. Prices vary [@b; @a].",
+    {
+        "a": ["Alpha report", "https://a.example", "opened"],
+        "b": {"title": "Beta", "url": "https://b.example"},
+    },
+)
+print(
+    out.text
+)  # "... [1]. ... [2][1].", then ## REFERENCES with [1] [Alpha report](https://a.example) (opened) ...
+print(out.unused)  # registry keys never cited
+```
+
+The citation pattern, the number format, the reference-line template and the heading are keyword arguments.
+
 ### Python API
 
 <!-- wads-docs: skip live network downloads (libgen, arxiv, browsers) -->

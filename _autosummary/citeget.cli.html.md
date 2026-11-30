@@ -7,14 +7,15 @@ Can be used standalone or dispatched via cw.
 
 ### Functions
 
-| [`acquire`](#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                        |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [`check_mirrors`](#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.     |
-| [`download`](#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                               |
-| [`fetch`](#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.     |
-| [`get_book`](#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author. |
-| [`main`](#citeget.cli.main)()                                            | CLI dispatcher.                                                       |
-| [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                  |
+| [`acquire`](#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                            |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`check_mirrors`](#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.         |
+| [`download`](#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                   |
+| [`fetch`](#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.         |
+| [`get_book`](#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.     |
+| [`main`](#citeget.cli.main)()                                            | CLI dispatcher.                                                           |
+| [`number`](#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES. |
+| [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                      |
 
 ### citeget.cli.acquire(reference_file, , work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
 
@@ -122,6 +123,16 @@ CLI dispatcher. Returns the exit code.
 `cw.dispatch` returns the exit code rather than exiting, so the caller
 turns it into a process status: the console script does `sys.exit(main())`
 and `citeget/__main__.py` does `raise SystemExit(main())`.
+
+### citeget.cli.number(draft, registry, , output='')
+
+Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.
+
+* **Parameters:**
+  * **draft** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Markdown file citing sources by key.
+  * **registry** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – JSON (or YAML, if pyyaml is installed) map of
+    key -> {title, url, note} or [title, url, note].
+  * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where to write the result (default: print to stdout).
 
 ### citeget.cli.search(query, , topic='books', results_per_page=100, base_url='', mirrors='')
 

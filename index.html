@@ -92,6 +92,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.joblimit.html">citeget.joblimit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.names.html">citeget.names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.netguard.html">citeget.netguard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.number.html">citeget.number</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.resolve.html">citeget.resolve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.validate.html">citeget.validate</a></li>
@@ -178,6 +179,29 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">{datetime}_missed_references.md</span></code> — what couldn’t be found and why</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">{datetime}__acquisition_log.txt</span></code> — every search attempt (TSV)</p></li>
 </ul>
+</section>
+<section id="numbering-keyed-citations">
+<h3>Numbering keyed citations<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#numbering-keyed-citations" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#numbering-keyed-citations'">¶</a></h3>
+<p>Cite by key in a Markdown draft (<code class="docutils literal notranslate"><span class="pre">[@rc26]</span></code>, <code class="docutils literal notranslate"><span class="pre">[@a;</span> <span class="pre">@b]</span></code>), keep a registry of <code class="docutils literal notranslate"><span class="pre">key:</span> <span class="pre">{title,</span> <span class="pre">url,</span> <span class="pre">note}</span></code> (JSON; YAML too if <code class="docutils literal notranslate"><span class="pre">pyyaml</span></code> is installed), and let one command number them in order of first citation (a repeated source reuses its number) and append a REFERENCES section of named hyperlinks. Moving a paragraph never breaks a number. An unknown key is an error; registry entries never cited are listed.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">citeget<span class="w"> </span>number<span class="w"> </span>draft.md<span class="w"> </span>refs.json<span class="w"> </span>--output<span class="w"> </span>report.md
+</span></code></pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">citeget.number</span><span class="w"> </span><span class="kn">import</span> <span class="n">number_citations</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">out</span> <span class="o">=</span> <span class="n">number_citations</span><span class="p">(</span>
+</span><span id="line-4">    <span class="s2">"Games are hits-driven [@a]. Prices vary [@b; @a]."</span><span class="p">,</span>
+</span><span id="line-5">    <span class="p">{</span>
+</span><span id="line-6">        <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Alpha report"</span><span class="p">,</span> <span class="s2">"https://a.example"</span><span class="p">,</span> <span class="s2">"opened"</span><span class="p">],</span>
+</span><span id="line-7">        <span class="s2">"b"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Beta"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://b.example"</span><span class="p">},</span>
+</span><span id="line-8">    <span class="p">},</span>
+</span><span id="line-9"><span class="p">)</span>
+</span><span id="line-10"><span class="nb">print</span><span class="p">(</span>
+</span><span id="line-11">    <span class="n">out</span><span class="o">.</span><span class="n">text</span>
+</span><span id="line-12"><span class="p">)</span>  <span class="c1"># "... [1]. ... [2][1].", then ## REFERENCES with [1] [Alpha report](https://a.example) (opened) ...</span>
+</span><span id="line-13"><span class="nb">print</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">unused</span><span class="p">)</span>  <span class="c1"># registry keys never cited</span>
+</span></code></pre></div>
+</div>
+<p>The citation pattern, the number format, the reference-line template and the heading are keyword arguments.</p>
 </section>
 <section id="python-api">
 <h3>Python API<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#python-api" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#python-api'">¶</a></h3>
@@ -426,13 +450,14 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-28 16:18 UTC from <a href="https://github.com/addaix/citeget/commit/94bbf94239a9ad6c133620074130338472c993ad">94bbf94</a> (main) · citeget 0.2.31 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 22:05 UTC from <a href="https://github.com/addaix/citeget/commit/2c750d3cc638825ce888e4592a5b6309afa171e3">2c750d3</a> (main) · citeget 0.2.32 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#install'" class="reference internal" href="#install">Install</a></li>
 <li><a :data-current="activeSection === '#quick-start'" class="reference internal" href="#quick-start">Quick start</a><ul>
 <li><a :data-current="activeSection === '#cli'" class="reference internal" href="#cli">CLI</a></li>
+<li><a :data-current="activeSection === '#numbering-keyed-citations'" class="reference internal" href="#numbering-keyed-citations">Numbering keyed citations</a></li>
 <li><a :data-current="activeSection === '#python-api'" class="reference internal" href="#python-api">Python API</a></li>
 <li><a :data-current="activeSection === '#getting-a-specific-book'" class="reference internal" href="#getting-a-specific-book">Getting a specific book</a></li>
 <li><a :data-current="activeSection === '#download-validation'" class="reference internal" href="#download-validation">Download validation</a></li>
@@ -461,7 +486,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=e057be8f"></script>
+<script src="_static/documentation_options.js?v=d7af34e5"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

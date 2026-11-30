@@ -1221,6 +1221,7 @@ Write a references.md with hyperlinks to local downloaded files.
 | [`joblimit`](citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                        |
 | [`names`](citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                          |
 | [`netguard`](citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet. |
+| [`number`](citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
 | [`rank`](citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
 | [`resolve`](citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
 | [`validate`](citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |

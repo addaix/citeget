@@ -14,5 +14,6 @@ citeget.cli
       fetch
       get_book
       main
+      number
       search
    

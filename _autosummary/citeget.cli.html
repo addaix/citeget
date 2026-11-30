@@ -93,6 +93,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citeget.joblimit.html">citeget.joblimit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.names.html">citeget.names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.netguard.html">citeget.netguard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.number.html">citeget.number</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.resolve.html">citeget.resolve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.validate.html">citeget.validate</a></li>
@@ -151,7 +152,10 @@ Can be used standalone or dispatched via cw.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#citeget.cli.main" title="citeget.cli.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>()</p></td>
 <td><p>CLI dispatcher.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.cli.search" title="citeget.cli.search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search</span></code></a>(query, *[, topic, results_per_page, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.cli.number" title="citeget.cli.number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">number</span></code></a>(draft, registry, *[, output])</p></td>
+<td><p>Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.cli.search" title="citeget.cli.search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search</span></code></a>(query, *[, topic, results_per_page, ...])</p></td>
 <td><p>Search libgen and print results as a numbered table.</p></td>
 </tr>
 </tbody>
@@ -283,6 +287,21 @@ turns it into a process status: the console script does <code class="docutils li
 and <code class="docutils literal notranslate"><span class="pre">citeget/__main__.py</span></code> does <code class="docutils literal notranslate"><span class="pre">raise</span> <span class="pre">SystemExit(main())</span></code>.</p>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="citeget.cli.number">
+<span class="sig-prename descclassname"><span class="pre">citeget.cli.</span></span><span class="sig-name descname"><span class="pre">number</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">draft</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/cli.html#number"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.cli.number" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.cli.number'">¶</a></dt>
+<dd><p>Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>draft</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – Markdown file citing sources by key.</p></li>
+<li><p><strong>registry</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – JSON (or YAML, if pyyaml is installed) map of
+key -&gt; {title, url, note} or [title, url, note].</p></li>
+<li><p><strong>output</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – Where to write the result (default: print to stdout).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="citeget.cli.search">
 <span class="sig-prename descclassname"><span class="pre">citeget.cli.</span></span><span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">topic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'books'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">results_per_page</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mirrors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/cli.html#search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.cli.search" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.cli.search'">¶</a></dt>
 <dd><p>Search libgen and print results as a numbered table.</p>
@@ -308,6 +327,7 @@ and <code class="docutils literal notranslate"><span class="pre">citeget/__main_
 <li><a :data-current="activeSection === '#citeget.cli.fetch'" class="reference internal" href="#citeget.cli.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.cli.get_book'" class="reference internal" href="#citeget.cli.get_book"><code class="docutils literal notranslate"><span class="pre">get_book()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.cli.main'" class="reference internal" href="#citeget.cli.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.cli.number'" class="reference internal" href="#citeget.cli.number"><code class="docutils literal notranslate"><span class="pre">number()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.cli.search'" class="reference internal" href="#citeget.cli.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
 </ul>
 </div>
@@ -322,7 +342,7 @@ and <code class="docutils literal notranslate"><span class="pre">citeget/__main_
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e057be8f"></script>
+<script src="../_static/documentation_options.js?v=d7af34e5"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

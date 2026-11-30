@@ -1,4 +1,4 @@
-> built 2026-11-28 16:18 UTC from 94bbf94 (main) · citeget 0.2.31. Details: build_info.json
+> built 2026-11-30 22:05 UTC from 2c750d3 (main) · citeget 0.2.32. Details: build_info.json
 
 # index.html.md
 
@@ -73,6 +73,32 @@ Output files:
 - `references.md` — all acquired references with clickable local links
 - `{datetime}_missed_references.md` — what couldn’t be found and why
 - `{datetime}__acquisition_log.txt` — every search attempt (TSV)
+
+### Numbering keyed citations
+
+Cite by key in a Markdown draft (`[@rc26]`, `[@a; @b]`), keep a registry of `key: {title, url, note}` (JSON; YAML too if `pyyaml` is installed), and let one command number them in order of first citation (a repeated source reuses its number) and append a REFERENCES section of named hyperlinks. Moving a paragraph never breaks a number. An unknown key is an error; registry entries never cited are listed.
+
+```bash
+citeget number draft.md refs.json --output report.md
+```
+
+```python
+from citeget.number import number_citations
+
+out = number_citations(
+    "Games are hits-driven [@a]. Prices vary [@b; @a].",
+    {
+        "a": ["Alpha report", "https://a.example", "opened"],
+        "b": {"title": "Beta", "url": "https://b.example"},
+    },
+)
+print(
+    out.text
+)  # "... [1]. ... [2][1].", then ## REFERENCES with [1] [Alpha report](https://a.example) (opened) ...
+print(out.unused)  # registry keys never cited
+```
+
+The citation pattern, the number format, the reference-line template and the heading are keyword arguments.
 
 ### Python API
 
@@ -606,14 +632,15 @@ Can be used standalone or dispatched via cw.
 
 ### Functions
 
-| [`acquire`](_autosummary/citeget.cli.html.md#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                        |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [`check_mirrors`](_autosummary/citeget.cli.html.md#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.     |
-| [`download`](_autosummary/citeget.cli.html.md#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                               |
-| [`fetch`](_autosummary/citeget.cli.html.md#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.     |
-| [`get_book`](_autosummary/citeget.cli.html.md#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author. |
-| [`main`](_autosummary/citeget.cli.html.md#citeget.cli.main)()                                            | CLI dispatcher.                                                       |
-| [`search`](_autosummary/citeget.cli.html.md#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                  |
+| [`acquire`](_autosummary/citeget.cli.html.md#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                            |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`check_mirrors`](_autosummary/citeget.cli.html.md#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.         |
+| [`download`](_autosummary/citeget.cli.html.md#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                   |
+| [`fetch`](_autosummary/citeget.cli.html.md#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.         |
+| [`get_book`](_autosummary/citeget.cli.html.md#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.     |
+| [`main`](_autosummary/citeget.cli.html.md#citeget.cli.main)()                                            | CLI dispatcher.                                                           |
+| [`number`](_autosummary/citeget.cli.html.md#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES. |
+| [`search`](_autosummary/citeget.cli.html.md#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                      |
 
 ### citeget.cli.acquire(reference_file, , work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
 
@@ -721,6 +748,16 @@ CLI dispatcher. Returns the exit code.
 `cw.dispatch` returns the exit code rather than exiting, so the caller
 turns it into a process status: the console script does `sys.exit(main())`
 and `citeget/__main__.py` does `raise SystemExit(main())`.
+
+### citeget.cli.number(draft, registry, , output='')
+
+Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.
+
+* **Parameters:**
+  * **draft** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Markdown file citing sources by key.
+  * **registry** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – JSON (or YAML, if pyyaml is installed) map of
+    key -> {title, url, note} or [title, url, note].
+  * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where to write the result (default: print to stdout).
 
 ### citeget.cli.search(query, , topic='books', results_per_page=100, base_url='', mirrors='')
 
@@ -2829,6 +2866,7 @@ Write a references.md with hyperlinks to local downloaded files.
 | [`joblimit`](_autosummary/citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                        |
 | [`names`](_autosummary/citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                          |
 | [`netguard`](_autosummary/citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet. |
+| [`number`](_autosummary/citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
 | [`rank`](_autosummary/citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
 | [`resolve`](_autosummary/citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
 | [`validate`](_autosummary/citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |
@@ -3595,6 +3633,110 @@ The directory browser downloads are spooled to (per uid, created 0700).
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
+# _autosummary/citeget.number.html.md
+
+# citeget.number
+
+Number keyed citations in a Markdown draft and append a REFERENCES section.
+
+The draft cites sources by key – `[@rc26]` or `[@a; @b]` – and a small
+registry maps each key to `title`, `url` and `note`. [`number_citations()`](_autosummary/citeget.number.html.md#citeget.number.number_citations)
+replaces every keyed citation with its number (Vancouver order: numbered by first
+citation, a repeated source reuses its number) and appends a REFERENCES section
+of named hyperlinks. Moving a paragraph never breaks a number again.
+
+It fails on a key missing from the registry, and reports registry entries that
+were never cited. Citations inside fenced code blocks are left alone.
+
+The registry may be a mapping, or a path to a JSON file (`.yaml`/`.yml` too,
+when `pyyaml` is installed – it is not a dependency). An entry is either a
+`{"title", "url", "note"}` mapping or a `[title, url, note]` list; `note`
+is optional.
+
+Seams (all keyword-only): `pattern` (what a citation looks like),
+`format_numbers` (how `[1, 2]` is written in the body), `line_template`
+(one reference line), `heading` (the section title).
+
+```pycon
+>>> out = number_citations(
+...     "A [@b]. B [@a; @b].",
+...     {"a": ["Alpha", "https://a.example", "opened"], "b": {"title": "Beta", "url": "https://b.example"}},
+... )
+>>> print(out.text)
+A [1]. B [2][1].
+
+## REFERENCES
+
+[1] [Beta](https://b.example)
+
+[2] [Alpha](https://a.example) (opened)
+```
+
+### Module Attributes
+
+| [`DEFAULT_PATTERN`](_autosummary/citeget.number.html.md#citeget.number.DEFAULT_PATTERN)   | `[@key]` or `[@key1; @key2]`.   |
+|--------------------------------------------------------------------|---------------------------------|
+
+### Functions
+
+| [`load_registry`](_autosummary/citeget.number.html.md#citeget.number.load_registry)(registry)                       | A mapping, or a path to a JSON / (with pyyaml) YAML file, as a mapping.                                   |
+|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [`number_citations`](_autosummary/citeget.number.html.md#citeget.number.number_citations)(draft, registry, \*[, ...])  | Replace keyed citations by numbers and append the REFERENCES section.                                     |
+| [`number_file`](_autosummary/citeget.number.html.md#citeget.number.number_file)(draft_path, registry[, out_path]) | [`number_citations()`](_autosummary/citeget.number.html.md#citeget.number.number_citations) on files; writes `out_path` if given. |
+
+### Classes
+
+| [`Numbered`](_autosummary/citeget.number.html.md#citeget.number.Numbered)(text[, order, unused])   | Result of [`number_citations()`](_autosummary/citeget.number.html.md#citeget.number.number_citations).   |
+|------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+
+### Exceptions
+
+| [`UnknownCitationKey`](_autosummary/citeget.number.html.md#citeget.number.UnknownCitationKey)   | A citation in the draft names a key the registry does not have.   |
+|-----------------------------------------------------------------------|-------------------------------------------------------------------|
+
+### citeget.number.DEFAULT_PATTERN *= re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]')*
+
+`[@key]` or `[@key1; @key2]`. Group 1 is the `@key; @key` body.
+
+### *class* citeget.number.Numbered(text, order=list(), unused=list())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Result of [`number_citations()`](_autosummary/citeget.number.html.md#citeget.number.number_citations).
+
+### *exception* citeget.number.UnknownCitationKey
+
+Bases: [`KeyError`](https://docs.python.org/3/builtins/exceptions.html#KeyError)
+
+A citation in the draft names a key the registry does not have.
+
+### citeget.number.load_registry(registry)
+
+A mapping, or a path to a JSON / (with pyyaml) YAML file, as a mapping.
+
+* **Return type:**
+  [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
+
+### citeget.number.number_citations(draft, registry, \*, pattern=re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]'), format_numbers=<function \_bracket_each>, line_template='[{n}] [{title}]({url}){note}', heading='## REFERENCES')
+
+Replace keyed citations by numbers and append the REFERENCES section.
+
+`line_template` gets `n`, `key`, `title`, `url` and `note`;
+`note` is already wrapped as \`\` (note)\`\` (empty if there is none).
+Raises [`UnknownCitationKey`](_autosummary/citeget.number.html.md#citeget.number.UnknownCitationKey) for a key not in the registry, and
+`ValueError` if the draft already has the `heading` line.
+
+* **Return type:**
+  [`Numbered`](_autosummary/citeget.number.html.md#citeget.number.Numbered)
+
+### citeget.number.number_file(draft_path, registry, out_path=None, \*\*kwargs)
+
+[`number_citations()`](_autosummary/citeget.number.html.md#citeget.number.number_citations) on files; writes `out_path` if given.
+
+* **Return type:**
+  [`Numbered`](_autosummary/citeget.number.html.md#citeget.number.Numbered)
+
+
 # _autosummary/citeget.rank.html.md
 
 # citeget.rank
@@ -4305,7 +4447,7 @@ Validate a file on disk. Extension defaults to the file’s own suffix.
 
 # About this build
 
-This documentation was built on **2026-11-28 16:18 UTC** from commit <a href="https://github.com/addaix/citeget/commit/94bbf94239a9ad6c133620074130338472c993ad"><code>94bbf94</code></a> on branch <code>main</code>, for **citeget 0.2.31** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:05 UTC** from commit <a href="https://github.com/addaix/citeget/commit/2c750d3cc638825ce888e4592a5b6309afa171e3"><code>2c750d3</code></a> on branch <code>main</code>, for **citeget 0.2.32** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4314,9 +4456,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/citeget/commit/94bbf94239a9ad6c133620074130338472c993ad"><code>94bbf94239a9ad6c133620074130338472c993ad</code></a> |
+| Commit              | <a href="https://github.com/addaix/citeget/commit/2c750d3cc638825ce888e4592a5b6309afa171e3"><code>2c750d3cc638825ce888e4592a5b6309afa171e3</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.2.31</code>                                                                                                                                   |
+| Tags at this commit | <code>0.2.32</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/addaix/citeget</code>                                                                                                        |
 
@@ -4325,9 +4467,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/citeget</code>                                                                |
-| Run          | <a href="https://github.com/addaix/citeget/actions/runs/46164234687">46164234687</a>       |
+| Run          | <a href="https://github.com/addaix/citeget/actions/runs/46523057917">46523057917</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>da053ee018ef2278cf052b19929a9337360e8d68</code> (in the history of the built commit) |
+| Event commit | <code>d2d90278fbd6a1b239c9c9c82f61c8c2a22cf615</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4352,13 +4494,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.31/">0.2.31</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/citeget/0.2.32/">0.2.32</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 94bbf94239a9ad6c133620074130338472c993ad
+git checkout 2c750d3cc638825ce888e4592a5b6309afa171e3
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

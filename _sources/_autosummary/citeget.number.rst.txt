@@ -1,0 +1,32 @@
+citeget.number
+==============
+
+.. automodule:: citeget.number
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DEFAULT_PATTERN
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      load_registry
+      number_citations
+      number_file
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Numbered
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      UnknownCitationKey
+   
