@@ -158,9 +158,7 @@ def number_citations(
     return Numbered(body.rstrip() + "\n" + "\n".join(lines), order, unused)
 
 
-def number_file(
-    draft_path, registry, out_path=None, **kwargs
-) -> Numbered:
+def number_file(draft_path, registry, out_path=None, **kwargs) -> Numbered:
     """:func:`number_citations` on files; writes ``out_path`` if given."""
     result = number_citations(
         Path(draft_path).expanduser().read_text(encoding="utf-8"), registry, **kwargs

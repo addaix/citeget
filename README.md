@@ -80,9 +80,14 @@ from citeget.number import number_citations
 
 out = number_citations(
     "Games are hits-driven [@a]. Prices vary [@b; @a].",
-    {"a": ["Alpha report", "https://a.example", "opened"], "b": {"title": "Beta", "url": "https://b.example"}},
+    {
+        "a": ["Alpha report", "https://a.example", "opened"],
+        "b": {"title": "Beta", "url": "https://b.example"},
+    },
 )
-print(out.text)    # "... [1]. ... [2][1].", then ## REFERENCES with [1] [Alpha report](https://a.example) (opened) ...
+print(
+    out.text
+)  # "... [1]. ... [2][1].", then ## REFERENCES with [1] [Alpha report](https://a.example) (opened) ...
 print(out.unused)  # registry keys never cited
 ```
 
