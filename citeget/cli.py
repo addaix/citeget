@@ -4,6 +4,8 @@ Provides search, download, and reference acquisition commands.
 Can be used standalone or dispatched via cw.
 """
 
+import sys
+
 import cw
 from datetime import datetime
 
@@ -414,9 +416,33 @@ def check_mirrors(*, mirrors: str = "", query: str = "design of everyday things"
         )
 
 
+def number(draft: str, registry: str, *, output: str = ""):
+    """Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.
+
+    :param draft: Markdown file citing sources by key.
+    :param registry: JSON (or YAML, if pyyaml is installed) map of
+        key -> {title, url, note} or [title, url, note].
+    :param output: Where to write the result (default: print to stdout).
+    """
+    from citeget.number import number_file
+
+    try:
+        result = number_file(draft, registry, output or None)
+    except (KeyError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    if not output:
+        print(result.text, end="")
+    print(
+        f"{len(result.order)} references numbered; "
+        f"not cited: {', '.join(result.unused) or 'none'}",
+        file=sys.stderr,
+    )
+
+
 # The commands the CLI dispatches. Named so a test can assert on the list
 # itself rather than re-deriving it from the parser.
-COMMANDS = [search, download, get_book, acquire, fetch, check_mirrors]
+COMMANDS = [search, download, get_book, acquire, fetch, check_mirrors, number]
 
 
 def main():

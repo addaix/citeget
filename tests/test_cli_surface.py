@@ -104,6 +104,7 @@ def test_commands_list_is_what_the_parser_dispatches():
         "acquire",
         "fetch",
         "check_mirrors",
+        "number",
     }
 
     help_text = _run("--help").stdout
@@ -114,5 +115,6 @@ def test_commands_list_is_what_the_parser_dispatches():
         "acquire",
         "fetch",
         "check-mirrors",
+        "number",
     ):
         assert cli_name in help_text
