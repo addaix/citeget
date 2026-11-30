@@ -207,6 +207,15 @@ the source"). Useful when the author wants to insert citations themselves.
 **Diff** — the annotated document, but with changes marked (e.g., using markdown
 strikethrough/bold or a separate diff format). Useful for review before accepting.
 
+**Numbered styles (Vancouver `[1]`): cite by key, let citeget number them.** Numbering by
+hand breaks whenever a paragraph moves. Write each citation as `[@key]` or `[@a; @b]`,
+keep a registry of `key: {title, url, note}` (JSON; YAML if pyyaml is installed; `note`
+is where to say how the source was read, e.g. "opened" or "seen through a summary"),
+then run `citeget number draft.md refs.json --output out.md`. Sources are numbered in
+order of first citation, a repeated source reuses its number, and a REFERENCES section of
+named hyperlinks is appended. An unknown key is an error, and registry entries never
+cited are listed: drop them or cite them.
+
 ### Step 6. Summary
 
 After the output, include a brief summary:
