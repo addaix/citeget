@@ -178,7 +178,9 @@ def number_citations(
         template = (
             citation_template
             if fields["citation"]
-            else line_template if fields["url"] else plain_template
+            else line_template
+            if fields["url"]
+            else plain_template
         )
         note = fields.pop("note")
         lines += [
