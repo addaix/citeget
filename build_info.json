@@ -1,38 +1,38 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-30T22:08:28Z",
+  "built_at": "2026-12-05T16:59:29Z",
   "package": {
     "name": "citeget",
-    "version": "0.2.33",
+    "version": "0.2.34",
     "display_name": "citeget",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "e037a54ccdbb3ce0d6c87566e4171c89ea93afb5",
-    "short_commit": "e037a54",
+    "commit": "50bf479b2d2465258044b2cfbea7029eef8e06c7",
+    "short_commit": "50bf479",
     "branch": "main",
     "tags": [
-      "0.2.33"
+      "0.2.34"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/citeget",
-    "commit_url": "https://github.com/addaix/citeget/commit/e037a54ccdbb3ce0d6c87566e4171c89ea93afb5",
+    "commit_url": "https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/citeget",
-    "sha": "d96d048edb587f95f8a40c6e330145d403fa2f90",
+    "sha": "e3ae6d53ae48800f2c3647bb89553d823c865e59",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46523624132",
-    "run_url": "https://github.com/addaix/citeget/actions/runs/46523624132",
+    "run_id": "47544987273",
+    "run_url": "https://github.com/addaix/citeget/actions/runs/47544987273",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -62,16 +62,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.32",
-    "relation": "ahead",
+    "latest": "0.2.34",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout e037a54ccdbb3ce0d6c87566e4171c89ea93afb5\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 50bf479b2d2465258044b2cfbea7029eef8e06c7\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.33) is ahead of the latest release on PyPI (0.2.32): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

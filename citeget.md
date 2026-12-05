@@ -1,4 +1,4 @@
-> built 2026-11-30 22:08 UTC from e037a54 (main) · citeget 0.2.33. Details: build_info.json
+> built 2026-12-05 16:59 UTC from 50bf479 (main) · citeget 0.2.34. Details: build_info.json
 
 # index.html.md
 
@@ -76,7 +76,7 @@ Output files:
 
 ### Numbering keyed citations
 
-Cite by key in a Markdown draft (`[@rc26]`, `[@a; @b]`), keep a registry of `key: {title, url, note}` (JSON; YAML too if `pyyaml` is installed), and let one command number them in order of first citation (a repeated source reuses its number) and append a REFERENCES section of named hyperlinks. Moving a paragraph never breaks a number. An unknown key is an error; registry entries never cited are listed.
+Cite by key in a Markdown draft (`[@rc26]`, `[@a; @b]`), keep a registry of `key: {title, url, note}` (JSON; YAML too if `pyyaml` is installed; `url` is optional, and a `citation` string (or a bare string entry) is used verbatim for a source you already hold formatted; the list then mixes linked and plain lines), and let one command number them in order of first citation (a repeated source reuses its number) and append a REFERENCES section of named hyperlinks. Moving a paragraph never breaks a number. An unknown key is an error; registry entries never cited are listed.
 
 ```bash
 citeget number draft.md refs.json --output report.md
@@ -3653,9 +3653,17 @@ when `pyyaml` is installed – it is not a dependency). An entry is either a
 `{"title", "url", "note"}` mapping or a `[title, url, note]` list; `note`
 is optional.
 
+Not every source has a link, and a caller may already hold finished reference
+strings. So `url` is optional (the entry is then listed as `[n] title (note)`,
+no link), and a mapping entry may carry `citation`: a full reference string used
+verbatim after the number (`title` and `url` are then not needed, and `note`
+is not added); a bare string entry is a `citation`. A caller restyling the list
+with its own templates sets all three.
+
 Seams (all keyword-only): `pattern` (what a citation looks like),
 `format_numbers` (how `[1, 2]` is written in the body), `line_template`
-(one reference line), `heading` (the section title).
+(one linked reference line), `plain_template` (one without a link),
+`citation_template` (one preformatted reference), `heading` (the section title).
 
 ```pycon
 >>> out = number_citations(
@@ -3717,12 +3725,15 @@ A mapping, or a path to a JSON / (with pyyaml) YAML file, as a mapping.
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
-### citeget.number.number_citations(draft, registry, \*, pattern=re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]'), format_numbers=<function \_bracket_each>, line_template='[{n}] [{title}]({url}){note}', heading='## REFERENCES')
+### citeget.number.number_citations(draft, registry, \*, pattern=re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]'), format_numbers=<function \_bracket_each>, line_template='[{n}] [{title}]({url}){note}', plain_template='[{n}] {title}{note}', citation_template='[{n}] {citation}', heading='## REFERENCES')
 
 Replace keyed citations by numbers and append the REFERENCES section.
 
-`line_template` gets `n`, `key`, `title`, `url` and `note`;
-`note` is already wrapped as \`\` (note)\`\` (empty if there is none).
+An entry with a `citation` is rendered by `citation_template` (the
+string verbatim; `note` is not added), one with a `url` by
+`line_template`, any other by `plain_template`. Each gets `n`,
+`key`, `title`, `url`, `citation` and `note`; `note` is already
+wrapped as \`\` (note)\`\` (empty if there is none).
 Raises [`UnknownCitationKey`](_autosummary/citeget.number.html.md#citeget.number.UnknownCitationKey) for a key not in the registry, and
 `ValueError` if the draft already has the `heading` line.
 
@@ -4447,20 +4458,18 @@ Validate a file on disk. Extension defaults to the file’s own suffix.
 
 # About this build
 
-This documentation was built on **2026-11-30 22:08 UTC** from commit <a href="https://github.com/addaix/citeget/commit/e037a54ccdbb3ce0d6c87566e4171c89ea93afb5"><code>e037a54</code></a> on branch <code>main</code>, for **citeget 0.2.33** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 16:59 UTC** from commit <a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479</code></a> on branch <code>main</code>, for **citeget 0.2.34** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.33) is ahead of the latest release on PyPI (0.2.32): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/citeget/commit/e037a54ccdbb3ce0d6c87566e4171c89ea93afb5"><code>e037a54ccdbb3ce0d6c87566e4171c89ea93afb5</code></a> |
+| Commit              | <a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479b2d2465258044b2cfbea7029eef8e06c7</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.2.33</code>                                                                                                                                   |
+| Tags at this commit | <code>0.2.34</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/addaix/citeget</code>                                                                                                        |
 
@@ -4469,15 +4478,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/citeget</code>                                                                |
-| Run          | <a href="https://github.com/addaix/citeget/actions/runs/46523624132">46523624132</a>       |
+| Run          | <a href="https://github.com/addaix/citeget/actions/runs/47544987273">47544987273</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d96d048edb587f95f8a40c6e330145d403fa2f90</code> (in the history of the built commit) |
+| Event commit | <code>e3ae6d53ae48800f2c3647bb89553d823c865e59</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4496,14 +4505,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.32/">0.2.32</a>, older than the documented version (0.2.33).
+Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout e037a54ccdbb3ce0d6c87566e4171c89ea93afb5
-pip install "epythet==0.2.25"
+git checkout 50bf479b2d2465258044b2cfbea7029eef8e06c7
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

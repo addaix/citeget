@@ -16,9 +16,17 @@ when `pyyaml` is installed – it is not a dependency). An entry is either a
 `{"title", "url", "note"}` mapping or a `[title, url, note]` list; `note`
 is optional.
 
+Not every source has a link, and a caller may already hold finished reference
+strings. So `url` is optional (the entry is then listed as `[n] title (note)`,
+no link), and a mapping entry may carry `citation`: a full reference string used
+verbatim after the number (`title` and `url` are then not needed, and `note`
+is not added); a bare string entry is a `citation`. A caller restyling the list
+with its own templates sets all three.
+
 Seams (all keyword-only): `pattern` (what a citation looks like),
 `format_numbers` (how `[1, 2]` is written in the body), `line_template`
-(one reference line), `heading` (the section title).
+(one linked reference line), `plain_template` (one without a link),
+`citation_template` (one preformatted reference), `heading` (the section title).
 
 ```pycon
 >>> out = number_citations(
@@ -80,12 +88,15 @@ A mapping, or a path to a JSON / (with pyyaml) YAML file, as a mapping.
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
-### citeget.number.number_citations(draft, registry, \*, pattern=re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]'), format_numbers=<function \_bracket_each>, line_template='[{n}] [{title}]({url}){note}', heading='## REFERENCES')
+### citeget.number.number_citations(draft, registry, \*, pattern=re.compile('\\\\[(@[\\\\w:.-]+(?:\\\\s\*;\\\\s\*@[\\\\w:.-]+)\*)\\\\]'), format_numbers=<function \_bracket_each>, line_template='[{n}] [{title}]({url}){note}', plain_template='[{n}] {title}{note}', citation_template='[{n}] {citation}', heading='## REFERENCES')
 
 Replace keyed citations by numbers and append the REFERENCES section.
 
-`line_template` gets `n`, `key`, `title`, `url` and `note`;
-`note` is already wrapped as \`\` (note)\`\` (empty if there is none).
+An entry with a `citation` is rendered by `citation_template` (the
+string verbatim; `note` is not added), one with a `url` by
+`line_template`, any other by `plain_template`. Each gets `n`,
+`key`, `title`, `url`, `citation` and `note`; `note` is already
+wrapped as \`\` (note)\`\` (empty if there is none).
 Raises [`UnknownCitationKey`](#citeget.number.UnknownCitationKey) for a key not in the registry, and
 `ValueError` if the draft already has the `heading` line.
 
