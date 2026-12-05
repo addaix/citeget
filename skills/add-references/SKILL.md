@@ -210,8 +210,9 @@ strikethrough/bold or a separate diff format). Useful for review before acceptin
 **Numbered styles (Vancouver `[1]`): cite by key, let citeget number them.** Numbering by
 hand breaks whenever a paragraph moves. Write each citation as `[@key]` or `[@a; @b]`,
 keep a registry of `key: {title, url, note}` (JSON; YAML if pyyaml is installed; `note`
-is where to say how the source was read, e.g. "opened" or "seen through a summary"),
-then run `citeget number draft.md refs.json --output out.md`. Sources are numbered in
+is where to say how the source was read, e.g. "opened" or "seen through a summary"; `url`
+is optional, so a book or a letter is listed without a link; `citation` holds a finished
+reference string, used verbatim), then run `citeget number draft.md refs.json --output out.md`. Sources are numbered in
 order of first citation, a repeated source reuses its number, and a REFERENCES section of
 named hyperlinks is appended. An unknown key is an error, and registry entries never
 cited are listed: drop them or cite them.

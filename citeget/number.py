@@ -14,9 +14,15 @@ when ``pyyaml`` is installed -- it is not a dependency). An entry is either a
 ``{"title", "url", "note"}`` mapping or a ``[title, url, note]`` list; ``note``
 is optional.
 
+Not every source has a link, and a caller may already hold finished reference
+strings. So ``url`` is optional (the entry is then listed as ``[n] title (note)``,
+no link), and a mapping entry may carry ``citation``: a full reference string used
+verbatim after the number, ``title`` and ``url`` then not needed.
+
 Seams (all keyword-only): ``pattern`` (what a citation looks like),
 ``format_numbers`` (how ``[1, 2]`` is written in the body), ``line_template``
-(one reference line), ``heading`` (the section title).
+(one linked reference line), ``plain_template`` (one without a link),
+``citation_template`` (one preformatted reference), ``heading`` (the section title).
 
 >>> out = number_citations(
 ...     "A [@b]. B [@a; @b].",
@@ -44,6 +50,8 @@ from pathlib import Path
 #: ``[@key]`` or ``[@key1; @key2]``. Group 1 is the ``@key; @key`` body.
 DEFAULT_PATTERN = re.compile(r"\[(@[\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]")
 DEFAULT_LINE_TEMPLATE = "[{n}] [{title}]({url}){note}"
+DEFAULT_PLAIN_TEMPLATE = "[{n}] {title}{note}"
+DEFAULT_CITATION_TEMPLATE = "[{n}] {citation}"
 DEFAULT_HEADING = "## REFERENCES"
 _FENCE = re.compile(r"^\s*(```|~~~)")
 
@@ -86,14 +94,22 @@ def load_registry(registry) -> Mapping:
     return json.loads(text)
 
 
-def _entry(key: str, raw) -> tuple[str, str, str]:
+def _entry(key: str, raw) -> dict[str, str]:
+    """Normalize a registry entry to ``title``, ``url``, ``note``, ``citation`` (strings)."""
     if isinstance(raw, Mapping):
         title, url, note = raw.get("title"), raw.get("url"), raw.get("note", "")
+        citation = raw.get("citation")
     else:
-        title, url, note = (list(raw) + [""])[:3]
-    if not title or not url:
-        raise ValueError(f"registry entry {key!r} needs a title and a url")
-    return str(title), str(url), str(note or "")
+        title, url, note = (list(raw) + ["", ""])[:3]
+        citation = None
+    if not citation and not title:
+        raise ValueError(f"registry entry {key!r} needs a title (or a citation)")
+    return {
+        "title": str(title or ""),
+        "url": str(url or ""),
+        "note": str(note or ""),
+        "citation": str(citation or ""),
+    }
 
 
 def _replace_outside_fences(text: str, sub: Callable[[str], str]) -> str:
@@ -120,12 +136,17 @@ def number_citations(
     pattern: re.Pattern = DEFAULT_PATTERN,
     format_numbers: Callable[[list[int]], str] = _bracket_each,
     line_template: str = DEFAULT_LINE_TEMPLATE,
+    plain_template: str = DEFAULT_PLAIN_TEMPLATE,
+    citation_template: str = DEFAULT_CITATION_TEMPLATE,
     heading: str = DEFAULT_HEADING,
 ) -> Numbered:
     """Replace keyed citations by numbers and append the REFERENCES section.
 
-    ``line_template`` gets ``n``, ``key``, ``title``, ``url`` and ``note``;
-    ``note`` is already wrapped as `` (note)`` (empty if there is none).
+    An entry with a ``citation`` is rendered by ``citation_template`` (the
+    string verbatim; ``note`` is not added), one with a ``url`` by
+    ``line_template``, any other by ``plain_template``. Each gets ``n``,
+    ``key``, ``title``, ``url``, ``citation`` and ``note``; ``note`` is already
+    wrapped as `` (note)`` (empty if there is none).
     Raises :class:`UnknownCitationKey` for a key not in the registry, and
     ``ValueError`` if the draft already has the ``heading`` line.
     """
@@ -147,11 +168,15 @@ def number_citations(
     body = _replace_outside_fences(draft, lambda chunk: pattern.sub(number, chunk))
     lines = ["", heading, ""]
     for n, key in enumerate(order, start=1):
-        title, url, note = _entry(key, registry[key])
+        fields = _entry(key, registry[key])
+        template = (
+            citation_template
+            if fields["citation"]
+            else line_template if fields["url"] else plain_template
+        )
+        note = fields.pop("note")
         lines += [
-            line_template.format(
-                n=n, key=key, title=title, url=url, note=f" ({note})" if note else ""
-            ),
+            template.format(n=n, key=key, note=f" ({note})" if note else "", **fields),
             "",
         ]
     unused = sorted(set(registry) - set(order))

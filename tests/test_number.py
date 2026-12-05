@@ -71,9 +71,46 @@ def test_seams():
     assert "## Sources" in r.text
 
 
-def test_entry_without_url_is_an_error():
-    with pytest.raises(ValueError, match="title and a url"):
-        number_citations("[@a]", {"a": {"title": "T"}})
+def test_entry_without_url_is_listed_without_a_link():
+    r = number_citations("[@a] [@b].", {"a": {"title": "A book"}, "b": ["Letter", "", "1998"]})
+    assert "[1] A book\n" in r.text
+    assert "[2] Letter (1998)\n" in r.text
+    assert "](" not in r.text
+
+
+def test_citation_is_used_verbatim_and_wins_over_title_and_url():
+    ref = "Doe J. A *book*. Oslo: Press; 2020. https://x.example/a_b"
+    entry = {"citation": ref, "title": "ignored", "url": "https://u.example", "note": "n"}
+    r = number_citations("[@a]", {"a": entry})
+    assert f"[1] {ref}\n" in r.text
+    assert "ignored" not in r.text and "u.example" not in r.text
+
+
+def test_citation_alone_is_enough_and_a_mixed_registry_numbers_in_order():
+    reg = {"c": {"citation": "Full string."}, "l": REG["b"], "n": {"title": "Plain"}}
+    r = number_citations("[@c; @l; @n]", reg)
+    assert r.text.endswith("[1] Full string.\n\n[2] [Beta](https://b.example)\n\n[3] Plain\n")
+
+
+def test_plain_and_citation_templates_are_seams():
+    r = number_citations(
+        "[@a] [@b]",
+        {"a": {"title": "T"}, "b": {"citation": "C"}},
+        plain_template="{n}. {title}",
+        citation_template="{n}. {citation}",
+    )
+    assert "1. T\n" in r.text and "2. C\n" in r.text
+
+
+def test_the_old_workaround_still_works():
+    reg = {"a": {"title": "Full string", "url": "-"}}
+    r = number_citations("[@a]", reg, line_template="{n}. {title}")
+    assert "1. Full string" in r.text
+
+
+def test_entry_without_title_or_citation_is_an_error():
+    with pytest.raises(ValueError, match="needs a title"):
+        number_citations("[@a]", {"a": {"url": "https://a.example"}})
 
 
 def test_files_and_cli(tmp_path):
