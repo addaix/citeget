@@ -125,10 +125,13 @@
 
 <section id="about-this-build">
 <h1>About this build<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#about-this-build">¶</a></h1>
-<p>This documentation was built on <strong>2026-12-05 16:59 UTC</strong> from commit <a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479</code></a> on branch <code>main</code>, for <strong>citeget 0.2.34</strong> (from <code>pyproject.toml</code>).</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.</p>
+<p>This documentation was built on <strong>2026-12-05 17:17 UTC</strong> from commit <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd3</code></a> on branch <code>main</code>, for <strong>citeget 0.2.35</strong> (from <code>pyproject.toml</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The documentation and the package may be misaligned:</p>
+<ul class="simple">
+<li><p>The documented version (0.2.35) is ahead of the latest release on PyPI (0.2.34): these docs describe unreleased code.</p></li>
+</ul>
 </div>
 <section id="source">
 <h2>Source<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#source" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#source'">¶</a></h2>
@@ -140,13 +143,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Commit</p></td>
-<td><p><a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479b2d2465258044b2cfbea7029eef8e06c7</code></a></p></td>
+<td><p><a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd395b2876892929c6a6417d230390a5166d</code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Branch</p></td>
 <td><p><code>main</code></p></td>
 </tr>
 <tr class="row-even"><td><p>Tags at this commit</p></td>
-<td><p><code>0.2.34</code></p></td>
+<td><p><code>0.2.35</code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Working tree</p></td>
 <td><p>clean</p></td>
@@ -170,13 +173,13 @@
 <td><p><code>addaix/citeget</code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Run</p></td>
-<td><p><a href="https://github.com/addaix/citeget/actions/runs/47544987273">47544987273</a></p></td>
+<td><p><a href="https://github.com/addaix/citeget/actions/runs/47546717126">47546717126</a></p></td>
 </tr>
 <tr class="row-even"><td><p>Ref</p></td>
 <td><p><code>refs/heads/main</code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Event commit</p></td>
-<td><p><code>e3ae6d53ae48800f2c3647bb89553d823c865e59</code> (in the history of the built commit)</p></td>
+<td><p><code>e954d232a0420ebd443e0acbe7632165c62c4e13</code> (in the history of the built commit)</p></td>
 </tr>
 </tbody>
 </table>
@@ -240,13 +243,13 @@
 </section>
 <section id="package-on-pypi">
 <h2>Package on PyPI<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#package-on-pypi" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#package-on-pypi'">¶</a></h2>
-<p>Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, the same as the documented version.</p>
+<p>Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, older than the documented version (0.2.35).</p>
 </section>
 <section id="site"><h2>Site</h2><table class="docutils align-default"><tbody><tr><td><p>Modules documented</p></td><td><p>14</p></td></tr><tr><td><p>Objects documented</p></td><td><p>259</p></td></tr></tbody></table></section>
 <section id="reproduce">
 <h2>Reproduce<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#reproduce" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#reproduce'">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/addaix/citeget<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>citeget
-</span><span id="line-2">git<span class="w"> </span>checkout<span class="w"> </span>50bf479b2d2465258044b2cfbea7029eef8e06c7
+</span><span id="line-2">git<span class="w"> </span>checkout<span class="w"> </span>0529dd395b2876892929c6a6417d230390a5166d
 </span><span id="line-3">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"epythet==0.2.26"</span>
 </span><span id="line-4">epythet<span class="w"> </span>quickstart<span class="w"> </span>.<span class="w"> </span>--ignore<span class="w"> </span>tests/<span class="w"> </span>scrap/<span class="w"> </span>examples/
 </span></code></pre></div>
@@ -276,7 +279,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=b85e2031"></script>
+<script src="_static/documentation_options.js?v=1c26a428"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

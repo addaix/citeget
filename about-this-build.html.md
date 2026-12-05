@@ -2,18 +2,20 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 16:59 UTC** from commit <a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479</code></a> on branch <code>main</code>, for **citeget 0.2.34** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 17:17 UTC** from commit <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd3</code></a> on branch <code>main</code>, for **citeget 0.2.35** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.35) is ahead of the latest release on PyPI (0.2.34): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/citeget/commit/50bf479b2d2465258044b2cfbea7029eef8e06c7"><code>50bf479b2d2465258044b2cfbea7029eef8e06c7</code></a> |
+| Commit              | <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd395b2876892929c6a6417d230390a5166d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.2.34</code>                                                                                                                                   |
+| Tags at this commit | <code>0.2.35</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/addaix/citeget</code>                                                                                                        |
 
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/citeget</code>                                                                |
-| Run          | <a href="https://github.com/addaix/citeget/actions/runs/47544987273">47544987273</a>       |
+| Run          | <a href="https://github.com/addaix/citeget/actions/runs/47546717126">47546717126</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e3ae6d53ae48800f2c3647bb89553d823c865e59</code> (in the history of the built commit) |
+| Event commit | <code>e954d232a0420ebd443e0acbe7632165c62c4e13</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, older than the documented version (0.2.35).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 50bf479b2d2465258044b2cfbea7029eef8e06c7
+git checkout 0529dd395b2876892929c6a6417d230390a5166d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
