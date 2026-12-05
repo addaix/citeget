@@ -17,7 +17,9 @@ is optional.
 Not every source has a link, and a caller may already hold finished reference
 strings. So ``url`` is optional (the entry is then listed as ``[n] title (note)``,
 no link), and a mapping entry may carry ``citation``: a full reference string used
-verbatim after the number, ``title`` and ``url`` then not needed.
+verbatim after the number (``title`` and ``url`` are then not needed, and ``note``
+is not added); a bare string entry is a ``citation``. A caller restyling the list
+with its own templates sets all three.
 
 Seams (all keyword-only): ``pattern`` (what a citation looks like),
 ``format_numbers`` (how ``[1, 2]`` is written in the body), ``line_template``
@@ -95,21 +97,25 @@ def load_registry(registry) -> Mapping:
 
 
 def _entry(key: str, raw) -> dict[str, str]:
-    """Normalize a registry entry to ``title``, ``url``, ``note``, ``citation`` (strings)."""
+    """Normalize a registry entry to ``title``, ``url``, ``note``, ``citation`` (strings).
+
+    A bare string is a ``citation``.
+    """
+    if isinstance(raw, str):
+        raw = {"citation": raw}
     if isinstance(raw, Mapping):
-        title, url, note = raw.get("title"), raw.get("url"), raw.get("note", "")
-        citation = raw.get("citation")
+        values = [raw.get(k) for k in ("title", "url", "note", "citation")]
+    elif isinstance(raw, (list, tuple)):
+        values = (list(raw) + [None] * 3)[:3] + [None]
     else:
-        title, url, note = (list(raw) + ["", ""])[:3]
-        citation = None
+        raise TypeError(
+            f"registry entry {key!r} must be a mapping, a [title, url, note] list "
+            f"or a citation string, not {type(raw).__name__}"
+        )
+    title, url, note, citation = ("" if v is None else str(v).strip() for v in values)
     if not citation and not title:
         raise ValueError(f"registry entry {key!r} needs a title (or a citation)")
-    return {
-        "title": str(title or ""),
-        "url": str(url or ""),
-        "note": str(note or ""),
-        "citation": str(citation or ""),
-    }
+    return {"title": title, "url": url, "note": note, "citation": citation}
 
 
 def _replace_outside_fences(text: str, sub: Callable[[str], str]) -> str:

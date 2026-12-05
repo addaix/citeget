@@ -83,7 +83,7 @@ def test_citation_is_used_verbatim_and_wins_over_title_and_url():
     entry = {"citation": ref, "title": "ignored", "url": "https://u.example", "note": "n"}
     r = number_citations("[@a]", {"a": entry})
     assert f"[1] {ref}\n" in r.text
-    assert "ignored" not in r.text and "u.example" not in r.text
+    assert "ignored" not in r.text and "u.example" not in r.text and "(n)" not in r.text
 
 
 def test_citation_alone_is_enough_and_a_mixed_registry_numbers_in_order():
@@ -125,3 +125,15 @@ def test_files_and_cli(tmp_path):
     (tmp_path / "bad.md").write_text("[@nope]")
     bad = subprocess.run(cli[:4] + [str(tmp_path / "bad.md"), str(tmp_path / "r.json")], capture_output=True, text=True, env=ENV)
     assert bad.returncode == 1 and "nope" in bad.stderr
+
+
+def test_a_bare_string_is_a_citation_and_bad_entries_are_named():
+    r = number_citations("[@a]", {"a": "  Full reference.  "})
+    assert r.text.endswith("[1] Full reference.\n")
+    with pytest.raises(ValueError, match="needs a title"):
+        number_citations("[@a]", {"a": []})
+    with pytest.raises(ValueError, match="needs a title"):
+        number_citations("[@a]", {"a": {"citation": "  "}})
+    with pytest.raises(TypeError, match="'a'"):
+        number_citations("[@a]", {"a": None})
+    assert "[1] 0 (0)" in number_citations("[@a]", {"a": {"title": 0, "note": 0}}).text
