@@ -30,7 +30,9 @@ def no_keys(monkeypatch):
 
 
 def raw(*urls):
-    return lambda q, sites, limit: [{"title": f"t{i}", "url": u, "snippet": "s"} for i, u in enumerate(urls)]
+    return lambda q, sites, limit: [
+        {"title": f"t{i}", "url": u, "snippet": "s"} for i, u in enumerate(urls)
+    ]
 
 
 @pytest.mark.parametrize(
@@ -134,7 +136,9 @@ def test_missing_shelf_is_empty(tmp_path):
 
 def test_open_is_capped_and_refuses_off_site_urls():
     opened = []
-    urls = ["https://evil.example/x"] + [f"https://www.scribd.com/doc/{i}" for i in range(9)]
+    urls = ["https://evil.example/x"] + [
+        f"https://www.scribd.com/doc/{i}" for i in range(9)
+    ]
     got = sitefind.open_in_browser(urls, max_tabs=3, opener=opened.append)
     assert got == opened and len(opened) == 3 and all("scribd.com" in u for u in opened)
 
@@ -143,7 +147,9 @@ def test_cli_find_saves_and_prints_without_network(monkeypatch, tmp_path, capsys
     from citeget import cli
 
     monkeypatch.setattr(
-        sitefind, "find_on_site", lambda q, **kw: [Hit("Book", SCRIBD, "", "scribd.com")]
+        sitefind,
+        "find_on_site",
+        lambda q, **kw: [Hit("Book", SCRIBD, "", "scribd.com")],
     )
     cli.find("moore", shelf=str(tmp_path / "s.jsonl"))
     out = capsys.readouterr().out
@@ -158,3 +164,147 @@ def test_cli_find_without_keys_exits_with_a_message(no_keys, capsys):
     with pytest.raises(SystemExit):
         cli.find("x")
     assert "no search backend is configured" in capsys.readouterr().err
+
+
+# --- findings from the independent review -----------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://user:pw@scribd.com/",
+        "https://www.scribd.com@evil.example/",
+        "https://scribd.com:8443/x",
+        "https://scribd.com:abc/x",
+        "https://scribd.com/\n--new-window",
+        " https://scribd.com/ ",
+        "https://scribd.com/x\x00",
+        "https://scribd.com\\@evil.example/",
+        "file:///etc/passwd",
+        "",
+    ],
+)
+def test_odd_urls_are_refused(url):
+    assert sitefind._on_site([url], ("scribd.com",)) == []
+
+
+def test_what_is_opened_is_the_re_serialised_url():
+    assert sitefind._on_site(
+        ["https://WWW.Scribd.com:443/doc/1?a=b#frag"], ("scribd.com",)
+    ) == ["https://www.scribd.com/doc/1?a=b"]
+
+
+def test_backend_failures_become_search_errors_without_the_key(monkeypatch, no_keys):
+    monkeypatch.setenv("GOOGLE_API_KEY", "SECRETKEY")
+    monkeypatch.setenv("GOOGLE_SEARCH_ENGINE_ID", "cx")
+
+    def boom(*a, **k):
+        raise ConnectionError(
+            "Max retries exceeded with url: /customsearch/v1?key=SECRETKEY&cx=cx"
+        )
+
+    monkeypatch.setattr(netguard, "request", boom)
+    with pytest.raises(SearchBackendError) as e:
+        sitefind.find_on_site("x", backend="google")
+    assert "SECRETKEY" not in str(e.value) and "SECRETKEY" not in repr(
+        e.value.__cause__
+    )
+    assert "ConnectionError" in str(e.value)
+
+
+class BadJson(FakeResp):
+    def json(self):
+        raise ValueError("not json")
+
+
+@pytest.mark.parametrize(
+    "resp",
+    [
+        BadJson({}),
+        FakeResp({"results": None, "items": None}),
+        FakeResp(["not", "a", "dict"]),
+    ],
+)
+def test_malformed_bodies_are_survivable(monkeypatch, no_keys, resp):
+    monkeypatch.setenv("TAVILY_API_KEY", "t")
+    monkeypatch.setattr(netguard, "request", lambda *a, **k: resp)
+    try:
+        assert sitefind.find_on_site("x", backend="tavily") == []
+    except SearchBackendError:
+        pass  # a clean, key-free error is also acceptable
+
+
+@pytest.mark.parametrize("limit", [0, -3])
+def test_nonpositive_limit_means_one(limit):
+    urls = [f"https://www.scribd.com/doc/{i}" for i in range(4)]
+    assert len(sitefind.find_on_site("x", backend=raw(*urls), limit=limit)) == 1
+
+
+def test_a_corrupt_shelf_line_does_not_break_the_list(tmp_path):
+    shelf = tmp_path / "l.jsonl"
+    shelf.write_text(
+        '{"url": "https://www.scribd.com/doc/1", "title": "ok"}\n'
+        "<<<<<<< merge marker\n"
+        '{"no_url": 1}\n'
+        "[1, 2]\n"
+        '{"url": 7}\n'
+        '{"url": "https://www.scribd.com/doc/2"}\n'
+    )
+    assert [r["url"] for r in sitefind.load_shelf(shelf)] == [
+        "https://www.scribd.com/doc/1",
+        "https://www.scribd.com/doc/2",
+    ]
+    assert sitefind.save_hits([Hit("n", EVERAND, "", "everand.com")], shelf=shelf)
+
+
+def test_duplicates_inside_one_batch_are_saved_once(tmp_path):
+    h = Hit("A", SCRIBD, "", "scribd.com")
+    assert sitefind.save_hits([h, h], shelf=tmp_path / "l.jsonl") == [h]
+
+
+def test_shelf_open_does_not_trust_the_site_named_in_the_file(
+    tmp_path, monkeypatch, capsys
+):
+    from citeget import cli
+
+    shelf = tmp_path / "l.jsonl"
+    shelf.write_text(
+        json.dumps(
+            {"url": "https://evil.example/x", "title": "t", "site": "evil.example"}
+        )
+        + "\n"
+    )
+    opened = []
+    monkeypatch.setattr(
+        sitefind,
+        "open_in_browser",
+        lambda urls, **kw: sitefind._on_site(urls, kw["sites"]),
+    )
+    cli.shelf(open=True, path=str(shelf))
+    assert "Opened 0" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad", ["com", "no_dot", "a b.com"])
+def test_site_must_be_a_host_name(bad):
+    from citeget import cli
+
+    with pytest.raises(SystemExit):
+        cli._parse_sites(bad)
+
+
+def test_site_accepts_a_url_form():
+    from citeget import cli
+
+    assert cli._parse_sites("https://www.Scribd.com/x, everand.com") == (
+        "www.scribd.com",
+        "everand.com",
+    )
+
+
+def test_the_default_opener_is_resolved_at_call_time(monkeypatch):
+    import webbrowser
+
+    calls = []
+    monkeypatch.setattr(webbrowser, "open_new_tab", calls.append)
+    sitefind.open_in_browser([SCRIBD])
+    assert calls == [SCRIBD]

@@ -440,6 +440,21 @@ def number(draft: str, registry: str, *, output: str = ""):
     )
 
 
+def _parse_sites(text: str) -> tuple:
+    """``"a.com, https://www.b.org/x"`` -> ``("a.com", "www.b.org")``; exit 2 on a non-host."""
+    import re
+    from urllib.parse import urlsplit
+
+    out = []
+    for raw in (s.strip().lower() for s in text.split(",") if s.strip()):
+        host = urlsplit(raw if "//" in raw else "//" + raw).hostname or ""
+        if not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host):
+            print(f"error: {raw!r} is not a host name like scribd.com", file=sys.stderr)
+            raise SystemExit(2)
+        out.append(host)
+    return tuple(out)
+
+
 def find(
     query: str,
     *,
@@ -474,7 +489,7 @@ def find(
         save_hits,
     )
 
-    sites = tuple(s.strip().lower() for s in site.split(",") if s.strip()) or DEFAULT_SITES
+    sites = _parse_sites(site) or DEFAULT_SITES
     try:
         hits = find_on_site(query, sites=sites, limit=limit, backend=backend or None)
     except SearchBackendError as exc:
@@ -493,11 +508,12 @@ def find(
         print(f"Opened {len(opened)} in your browser.")
 
 
-def shelf(*, open: bool = False, open_max: int = 5, path: str = ""):
+def shelf(*, open: bool = False, open_max: int = 5, site: str = "", path: str = ""):
     """Show the saved reading list (links found with `find`); --open opens the newest.
 
     :param open: Open the newest links in your default browser.
     :param open_max: Most tabs --open will open at once.
+    :param site: Comma-separated hosts --open may open (default: scribd.com,everand.com).
     :param path: Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
     """
     from citeget.sitefind import DEFAULT_SITES, load_shelf, open_in_browser
@@ -509,7 +525,7 @@ def shelf(*, open: bool = False, open_max: int = 5, path: str = ""):
     for i, r in enumerate(rows, 1):
         print(f"{i:3d}. {r['title'][:90] or '(no title)'}\n     {r['url']}   [{r.get('query', '')}]")
     if open:
-        sites = tuple({r.get("site") or "" for r in rows} | set(DEFAULT_SITES))
+        sites = _parse_sites(site) or DEFAULT_SITES  # never read from the file being checked
         opened = open_in_browser([r["url"] for r in reversed(rows)], sites=sites, max_tabs=open_max)
         print(f"Opened {len(opened)} (newest first) in your browser.")
 
