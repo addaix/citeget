@@ -502,7 +502,9 @@ def find(
     for i, h in enumerate(hits, 1):
         print(f"{i:2d}. {h.title[:90] or '(no title)'}\n    {h.url}")
     if not no_save:
-        print(f"\nSaved {len(added)} new link(s) to the reading list ({len(hits) - len(added)} already there).")
+        print(
+            f"\nSaved {len(added)} new link(s) to the reading list ({len(hits) - len(added)} already there)."
+        )
     if open:
         opened = open_in_browser([h.url for h in hits], sites=sites, max_tabs=open_max)
         print(f"Opened {len(opened)} in your browser.")
@@ -523,16 +525,32 @@ def shelf(*, open: bool = False, open_max: int = 5, site: str = "", path: str = 
         print("The reading list is empty. Add to it with `citeget find <query>`.")
         return
     for i, r in enumerate(rows, 1):
-        print(f"{i:3d}. {r['title'][:90] or '(no title)'}\n     {r['url']}   [{r.get('query', '')}]")
+        print(
+            f"{i:3d}. {r['title'][:90] or '(no title)'}\n     {r['url']}   [{r.get('query', '')}]"
+        )
     if open:
-        sites = _parse_sites(site) or DEFAULT_SITES  # never read from the file being checked
-        opened = open_in_browser([r["url"] for r in reversed(rows)], sites=sites, max_tabs=open_max)
+        sites = (
+            _parse_sites(site) or DEFAULT_SITES
+        )  # never read from the file being checked
+        opened = open_in_browser(
+            [r["url"] for r in reversed(rows)], sites=sites, max_tabs=open_max
+        )
         print(f"Opened {len(opened)} (newest first) in your browser.")
 
 
 # The commands the CLI dispatches. Named so a test can assert on the list
 # itself rather than re-deriving it from the parser.
-COMMANDS = [search, download, get_book, acquire, fetch, check_mirrors, number, find, shelf]
+COMMANDS = [
+    search,
+    download,
+    get_book,
+    acquire,
+    fetch,
+    check_mirrors,
+    number,
+    find,
+    shelf,
+]
 
 
 def main():
