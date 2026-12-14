@@ -148,6 +148,14 @@ from citeget.fetch import (
 from citeget.merge_keyed import merge_keyed, merge_keyed_report, MergedDocument
 from citeget.netguard import NetPolicy, UnsafeURLError
 from citeget.joblimit import JobLimitExceeded, job_slot
+from citeget.sitefind import (
+    Hit,
+    SearchBackendError,
+    find_on_site,
+    load_shelf,
+    open_in_browser,
+    save_hits,
+)
 
 __all__ = [
     # Merge keyed-citation parts into one Vancouver-numbered document
@@ -232,6 +240,13 @@ __all__ = [
     "html_to_pdf",
     "FetchResult",
     "UrlEntry",
+    # Find pages on a site by search API (never touches the site itself)
+    "find_on_site",
+    "save_hits",
+    "load_shelf",
+    "open_in_browser",
+    "Hit",
+    "SearchBackendError",
     # Network guard and concurrency cap
     "NetPolicy",
     "UnsafeURLError",

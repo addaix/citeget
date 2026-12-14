@@ -88,6 +88,19 @@ print(out.unused)  # registry keys never cited
 
 The citation pattern, the number format, the reference-line template and the heading are keyword arguments.
 
+### Finding Scribd and Everand pages (you download by hand)
+
+Scribd and Everand bar bots and automated downloads in their terms, so citeget does not log in to them or download from them. What it does is the finding: ask a search API for your query restricted to those sites, keep the links, and open them in your own browser, where you click Download with your own account.
+
+```bash
+citeget find "Crossing the Chasm Geoffrey Moore"          # prints hits, adds them to the reading list
+citeget find "crossing the chasm" --open                  # also opens the top hits (max 5 tabs) in your browser
+citeget find "cardiac MRI protocol" --site scribd.com --limit 20
+citeget shelf                                             # the saved list; `shelf --open` opens the newest
+```
+
+Needs one search key in the environment: `TAVILY_API_KEY` (default), or `GOOGLE_API_KEY` with `GOOGLE_SEARCH_ENGINE_ID` (`--backend google`). The list is `~/.local/share/citeget/reading_list.jsonl`: public links only, no cookies or account details. `--site` takes any host, so the same command finds pages on other sites you prefer to download by hand.
+
 ### Python API
 
 <!-- wads-docs: skip live network downloads (libgen, arxiv, browsers) -->

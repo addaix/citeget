@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **`citeget find` / `citeget shelf`: find pages on Scribd and Everand by search API, keep the links, open them in your own browser.** A query is sent to Tavily (`TAVILY_API_KEY`) or Google Programmable Search (`GOOGLE_API_KEY` + `GOOGLE_SEARCH_ENGINE_ID`) restricted to the site; results are checked to be https URLs on that host, appended to `~/.local/share/citeget/reading_list.jsonl`, and with `--open` opened (at most 5 tabs) in the default browser. citeget never contacts Scribd or Everand: their terms bar automated access and download, so the download stays a manual click in the user's own session. Python: `find_on_site`, `save_hits`, `load_shelf`, `open_in_browser`.
+
 ### Fixed
 - **`fetch` no longer takes one URL's PDF for another's across runs** (#32). PDFs and `prefer="original"` files record their URL in a hidden, append-only `.citeget-sources.jsonl` in the output folder, so two URLs whose files infer the same name get two files, and a re-run skips both. A file saved by an older citeget, with no record, is still trusted as the URL's that first asks for it, and is recorded then.
 
