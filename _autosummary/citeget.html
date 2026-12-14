@@ -96,6 +96,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citeget.number.html">citeget.number</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.resolve.html">citeget.resolve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.sitefind.html">citeget.sitefind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.validate.html">citeget.validate</a></li>
 </ul>
 </li>
@@ -319,6 +320,18 @@ Code skills) and by humans (via CLI and Python API).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#citeget.html_to_pdf" title="citeget.html_to_pdf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">html_to_pdf</span></code></a>(url, *[, html, policy])</p></td>
 <td><p>Render <em>url</em> to PDF bytes via pdfkit/wkhtmltopdf.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.find_on_site" title="citeget.find_on_site"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_on_site</span></code></a>(query, *[, sites, limit, backend])</p></td>
+<td><p>Search for <em>query</em> on <em>sites</em> and return the hits that really are on them.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.save_hits" title="citeget.save_hits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_hits</span></code></a>(hits, *[, query, shelf])</p></td>
+<td><p>Append <em>hits</em> not already on the shelf; return the ones added.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.load_shelf" title="citeget.load_shelf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_shelf</span></code></a>([shelf])</p></td>
+<td><p>The reading list: one dict per saved link, oldest first.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.open_in_browser" title="citeget.open_in_browser"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_in_browser</span></code></a>(urls, *[, sites, max_tabs, ...])</p></td>
+<td><p>Open up to <em>max_tabs</em> of <em>urls</em> in the user's default browser; return those opened.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#citeget.job_slot" title="citeget.job_slot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">job_slot</span></code></a>(key, *[, max_concurrent, lock_dir])</p></td>
 <td><p>Hold one of <em>key</em>'s concurrency slots for the duration of the block.</p></td>
 </tr>
@@ -360,7 +373,10 @@ Code skills) and by humans (via CLI and Python API).</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#citeget.UrlEntry" title="citeget.UrlEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UrlEntry</span></code></a>(url[, title, ref])</p></td>
 <td><p>A URL with optional context preserved for filename inference.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#citeget.NetPolicy" title="citeget.NetPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NetPolicy</span></code></a>([allow_private, allowed_schemes, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.Hit" title="citeget.Hit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Hit</span></code></a>(title, url[, snippet, site])</p></td>
+<td><p>One search result on the target site.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.NetPolicy" title="citeget.NetPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NetPolicy</span></code></a>([allow_private, allowed_schemes, ...])</p></td>
 <td><p>What outbound requests are allowed to reach.</p></td>
 </tr>
 </tbody>
@@ -374,10 +390,13 @@ Code skills) and by humans (via CLI and Python API).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#citeget.InvalidDownloadError" title="citeget.InvalidDownloadError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InvalidDownloadError</span></code></a></p></td>
 <td><p>Raised when downloaded bytes are not a usable copy of the requested file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.UnsafeURLError" title="citeget.UnsafeURLError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UnsafeURLError</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.SearchBackendError" title="citeget.SearchBackendError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SearchBackendError</span></code></a></p></td>
+<td><p>No usable search backend, or the backend refused the request.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.UnsafeURLError" title="citeget.UnsafeURLError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UnsafeURLError</span></code></a></p></td>
 <td><p>A URL, or an address it resolved to, is outside what the policy allows.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#citeget.JobLimitExceeded" title="citeget.JobLimitExceeded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JobLimitExceeded</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.JobLimitExceeded" title="citeget.JobLimitExceeded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JobLimitExceeded</span></code></a></p></td>
 <td><p>The owner already has as many acquisitions running as allowed.</p></td>
 </tr>
 </tbody>
@@ -410,6 +429,14 @@ Code skills) and by humans (via CLI and Python API).</p>
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ok</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">bool</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.FetchResult.ok" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.FetchResult.ok'">¶</a></dt>
 <dd><p>True if file was written or already existed (status in {ok, skipped}).</p>
 </dd></dl>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.Hit">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">Hit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">snippet</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/sitefind.html#Hit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.Hit" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.Hit'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>One search result on the target site.</p>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 <dl class="py exception">
 <dt class="sig sig-object py" id="citeget.InvalidDownloadError">
@@ -491,6 +518,12 @@ results that are already plausibly the right book.</p>
 <p>A search result with its score and the signal breakdown behind it.</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="citeget.SearchBackendError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">SearchBackendError</span></span><a class="reference internal" href="../_modules/citeget/sitefind.html#SearchBackendError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.SearchBackendError" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.SearchBackendError'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>No usable search backend, or the backend refused the request.</p>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="citeget.SizeBounds">
@@ -1091,6 +1124,19 @@ first <code class="docutils literal notranslate"><span class="pre">&lt;h1&gt;</s
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="citeget.find_on_site">
+<span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">find_on_site</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sites</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('scribd.com',</span> <span class="pre">'everand.com')</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/sitefind.html#find_on_site"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.find_on_site" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.find_on_site'">¶</a></dt>
+<dd><p>Search for <em>query</em> on <em>sites</em> and return the hits that really are on them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">backend</span></code> is a name from <code class="xref py py-data docutils literal notranslate"><span class="pre">BACKENDS</span></code>, a callable
+<code class="docutils literal notranslate"><span class="pre">(query,</span> <span class="pre">sites,</span> <span class="pre">limit)</span> <span class="pre">-&gt;</span> <span class="pre">[{"title",</span> <span class="pre">"url",</span> <span class="pre">"snippet"}]</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for
+the first backend whose keys are set. Duplicates (same URL) are dropped.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference internal" href="citeget.sitefind.html#citeget.sitefind.Hit" title="citeget.sitefind.Hit"><code class="xref py py-class docutils literal notranslate"><span class="pre">Hit</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="citeget.generate_search_queries">
 <span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">generate_search_queries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/acquire_references.html#generate_search_queries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.generate_search_queries" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.generate_search_queries'">¶</a></dt>
 <dd><p>Generate a sequence of search queries from most to least specific.</p>
@@ -1289,6 +1335,19 @@ refused or fails, or rendering fails.</p>
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="citeget.load_shelf">
+<span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">load_shelf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/sitefind.html#load_shelf"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.load_shelf" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.load_shelf'">¶</a></dt>
+<dd><p>The reading list: one dict per saved link, oldest first.</p>
+<p>A line that is not a JSON object with a string <code class="docutils literal notranslate"><span class="pre">url</span></code> (a half-written
+append, a merge marker, a hand edit) is skipped, so one bad line never
+makes the list unreadable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="citeget.main_content">
 <span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">main_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">html</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/content.html#main_content"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.main_content" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.main_content'">¶</a></dt>
 <dd><p>The HTML of the block that most likely holds the article body.</p>
@@ -1341,6 +1400,18 @@ any term was defined, a <code class="docutils literal notranslate"><span class="
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#citeget.MergedDocument" title="citeget.merge_keyed.MergedDocument"><code class="xref py py-class docutils literal notranslate"><span class="pre">MergedDocument</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.open_in_browser">
+<span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">open_in_browser</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">urls</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sites</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('scribd.com',</span> <span class="pre">'everand.com')</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tabs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opener</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/sitefind.html#open_in_browser"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.open_in_browser" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.open_in_browser'">¶</a></dt>
+<dd><p>Open up to <em>max_tabs</em> of <em>urls</em> in the user’s default browser; return those opened.</p>
+<p>Only https URLs on <em>sites</em> are opened, each re-serialised from the parts that were checked. The page loads in the user’s own
+browser and session; citeget does nothing further with it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1511,6 +1582,18 @@ reference file: <code class="docutils literal notranslate"><span class="pre">{st
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" rel="nofollow noopener" title="(in Python v3.15)"><strong>ValueError</strong><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> – If inputs are insufficient or invalid.</p></li>
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" rel="nofollow noopener" title="(in Python v3.15)"><strong>FileNotFoundError</strong><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> – If a specified parent directory doesn’t exist.</p></li>
 </ul>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.save_hits">
+<span class="sig-prename descclassname"><span class="pre">citeget.</span></span><span class="sig-name descname"><span class="pre">save_hits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hits</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shelf</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/sitefind.html#save_hits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.save_hits" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.save_hits'">¶</a></dt>
+<dd><p>Append <em>hits</em> not already on the shelf; return the ones added.</p>
+<p>The shelf is a JSON-lines file of <code class="docutils literal notranslate"><span class="pre">{title,</span> <span class="pre">url,</span> <span class="pre">snippet,</span> <span class="pre">site,</span> <span class="pre">query,</span>
+<span class="pre">found_at,</span> <span class="pre">status}</span></code> (<code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">found</span></code>; a later step may set others). It holds public links only, no cookies and no account details.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference internal" href="citeget.sitefind.html#citeget.sitefind.Hit" title="citeget.sitefind.Hit"><code class="xref py py-class docutils literal notranslate"><span class="pre">Hit</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1763,7 +1846,10 @@ check. None skips it.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="citeget.resolve.html#module-citeget.resolve" title="citeget.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a></p></td>
 <td><p>Composable download and URL-resolution for academic references.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="citeget.validate.html#module-citeget.validate" title="citeget.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="citeget.sitefind.html#module-citeget.sitefind" title="citeget.sitefind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sitefind</span></code></a></p></td>
+<td><p>Find pages on a given site through a search API, keep them, open them by hand.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="citeget.validate.html#module-citeget.validate" title="citeget.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a></p></td>
 <td><p>Validate that a downloaded file is actually the book or paper it claims to be.</p></td>
 </tr>
 </tbody>
@@ -1778,6 +1864,7 @@ check. None skips it.</p></li>
 <li><a :data-current="activeSection === '#citeget.FetchResult.ok'" class="reference internal" href="#citeget.FetchResult.ok"><code class="docutils literal notranslate"><span class="pre">FetchResult.ok</span></code></a></li>
 </ul>
 </li>
+<li><a :data-current="activeSection === '#citeget.Hit'" class="reference internal" href="#citeget.Hit"><code class="docutils literal notranslate"><span class="pre">Hit</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.InvalidDownloadError'" class="reference internal" href="#citeget.InvalidDownloadError"><code class="docutils literal notranslate"><span class="pre">InvalidDownloadError</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.JobLimitExceeded'" class="reference internal" href="#citeget.JobLimitExceeded"><code class="docutils literal notranslate"><span class="pre">JobLimitExceeded</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.MergedDocument'" class="reference internal" href="#citeget.MergedDocument"><code class="docutils literal notranslate"><span class="pre">MergedDocument</span></code></a></li>
@@ -1786,6 +1873,7 @@ check. None skips it.</p></li>
 <li><a :data-current="activeSection === '#citeget.Reference'" class="reference internal" href="#citeget.Reference"><code class="docutils literal notranslate"><span class="pre">Reference</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.ScoreWeights'" class="reference internal" href="#citeget.ScoreWeights"><code class="docutils literal notranslate"><span class="pre">ScoreWeights</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.ScoredResult'" class="reference internal" href="#citeget.ScoredResult"><code class="docutils literal notranslate"><span class="pre">ScoredResult</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.SearchBackendError'" class="reference internal" href="#citeget.SearchBackendError"><code class="docutils literal notranslate"><span class="pre">SearchBackendError</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.SizeBounds'" class="reference internal" href="#citeget.SizeBounds"><code class="docutils literal notranslate"><span class="pre">SizeBounds</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.UnsafeURLError'" class="reference internal" href="#citeget.UnsafeURLError"><code class="docutils literal notranslate"><span class="pre">UnsafeURLError</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.UrlEntry'" class="reference internal" href="#citeget.UrlEntry"><code class="docutils literal notranslate"><span class="pre">UrlEntry</span></code></a></li>
@@ -1820,6 +1908,7 @@ check. None skips it.</p></li>
 <li><a :data-current="activeSection === '#citeget.extract_urls_from_text'" class="reference internal" href="#citeget.extract_urls_from_text"><code class="docutils literal notranslate"><span class="pre">extract_urls_from_text()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.fetch'" class="reference internal" href="#citeget.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.fetch_one'" class="reference internal" href="#citeget.fetch_one"><code class="docutils literal notranslate"><span class="pre">fetch_one()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.find_on_site'" class="reference internal" href="#citeget.find_on_site"><code class="docutils literal notranslate"><span class="pre">find_on_site()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.generate_search_queries'" class="reference internal" href="#citeget.generate_search_queries"><code class="docutils literal notranslate"><span class="pre">generate_search_queries()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.get_book'" class="reference internal" href="#citeget.get_book"><code class="docutils literal notranslate"><span class="pre">get_book()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.html_to_markdown'" class="reference internal" href="#citeget.html_to_markdown"><code class="docutils literal notranslate"><span class="pre">html_to_markdown()</span></code></a></li>
@@ -1830,10 +1919,12 @@ check. None skips it.</p></li>
 <li><a :data-current="activeSection === '#citeget.list_extractors'" class="reference internal" href="#citeget.list_extractors"><code class="docutils literal notranslate"><span class="pre">list_extractors()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.list_resolvers'" class="reference internal" href="#citeget.list_resolvers"><code class="docutils literal notranslate"><span class="pre">list_resolvers()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.list_strategies'" class="reference internal" href="#citeget.list_strategies"><code class="docutils literal notranslate"><span class="pre">list_strategies()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.load_shelf'" class="reference internal" href="#citeget.load_shelf"><code class="docutils literal notranslate"><span class="pre">load_shelf()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.main_content'" class="reference internal" href="#citeget.main_content"><code class="docutils literal notranslate"><span class="pre">main_content()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.merge_extractors'" class="reference internal" href="#citeget.merge_extractors"><code class="docutils literal notranslate"><span class="pre">merge_extractors()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.merge_keyed'" class="reference internal" href="#citeget.merge_keyed"><code class="docutils literal notranslate"><span class="pre">merge_keyed()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.merge_keyed_report'" class="reference internal" href="#citeget.merge_keyed_report"><code class="docutils literal notranslate"><span class="pre">merge_keyed_report()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.open_in_browser'" class="reference internal" href="#citeget.open_in_browser"><code class="docutils literal notranslate"><span class="pre">open_in_browser()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.parse_reference'" class="reference internal" href="#citeget.parse_reference"><code class="docutils literal notranslate"><span class="pre">parse_reference()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.parse_references_section'" class="reference internal" href="#citeget.parse_references_section"><code class="docutils literal notranslate"><span class="pre">parse_references_section()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.rank_results'" class="reference internal" href="#citeget.rank_results"><code class="docutils literal notranslate"><span class="pre">rank_results()</span></code></a></li>
@@ -1845,6 +1936,7 @@ check. None skips it.</p></li>
 <li><a :data-current="activeSection === '#citeget.resolve_and_download'" class="reference internal" href="#citeget.resolve_and_download"><code class="docutils literal notranslate"><span class="pre">resolve_and_download()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.resolve_reference'" class="reference internal" href="#citeget.resolve_reference"><code class="docutils literal notranslate"><span class="pre">resolve_reference()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.resolve_work_dir'" class="reference internal" href="#citeget.resolve_work_dir"><code class="docutils literal notranslate"><span class="pre">resolve_work_dir()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.save_hits'" class="reference internal" href="#citeget.save_hits"><code class="docutils literal notranslate"><span class="pre">save_hits()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.score_result'" class="reference internal" href="#citeget.score_result"><code class="docutils literal notranslate"><span class="pre">score_result()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.search'" class="reference internal" href="#citeget.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
 <li><a :data-current="activeSection === '#citeget.search_and_download'" class="reference internal" href="#citeget.search_and_download"><code class="docutils literal notranslate"><span class="pre">search_and_download()</span></code></a></li>
@@ -1867,7 +1959,7 @@ check. None skips it.</p></li>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=1c26a428"></script>
+<script src="../_static/documentation_options.js?v=2bde2e42"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -94,6 +94,10 @@ Topics (for libgen search):
 | [`infer_filename`](#citeget.infer_filename)(entry, ext)                         | Infer a filename for *entry*, ending in `.{ext}`.                                                                       |
 | [`html_to_markdown`](#citeget.html_to_markdown)(html, \*[, source_url, ...])      | Convert *html* to clean Markdown.                                                                                       |
 | [`html_to_pdf`](#citeget.html_to_pdf)(url, \*[, html, policy])               | Render *url* to PDF bytes via pdfkit/wkhtmltopdf.                                                                       |
+| [`find_on_site`](#citeget.find_on_site)(query, \*[, sites, limit, backend])   | Search for *query* on *sites* and return the hits that really are on them.                                              |
+| [`save_hits`](#citeget.save_hits)(hits, \*[, query, shelf])                | Append *hits* not already on the shelf; return the ones added.                                                          |
+| [`load_shelf`](#citeget.load_shelf)([shelf])                                | The reading list: one dict per saved link, oldest first.                                                                |
+| [`open_in_browser`](#citeget.open_in_browser)(urls, \*[, sites, max_tabs, ...])  | Open up to *max_tabs* of *urls* in the user's default browser; return those opened.                                     |
 | [`job_slot`](#citeget.job_slot)(key, \*[, max_concurrent, lock_dir])      | Hold one of *key*'s concurrency slots for the duration of the block.                                                    |
 
 ### Classes
@@ -110,6 +114,7 @@ Topics (for libgen search):
 | [`AcquisitionResult`](#citeget.AcquisitionResult)(reference[, success, ...])      | Result of trying to acquire a reference.                           |
 | [`FetchResult`](#citeget.FetchResult)(url, status[, output_file, ...])      | Outcome of a single URL fetch.                                     |
 | [`UrlEntry`](#citeget.UrlEntry)(url[, title, ref])                       | A URL with optional context preserved for filename inference.      |
+| [`Hit`](#citeget.Hit)(title, url[, snippet, site])                  | One search result on the target site.                              |
 | [`NetPolicy`](#citeget.NetPolicy)([allow_private, allowed_schemes, ...])  | What outbound requests are allowed to reach.                       |
 
 ### Exceptions
@@ -117,6 +122,7 @@ Topics (for libgen search):
 | [`MirrorUnreachableError`](#citeget.MirrorUnreachableError)   | Raised when no libgen mirror could be reached.                            |
 |---------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | [`InvalidDownloadError`](#citeget.InvalidDownloadError)     | Raised when downloaded bytes are not a usable copy of the requested file. |
+| [`SearchBackendError`](#citeget.SearchBackendError)       | No usable search backend, or the backend refused the request.             |
 | [`UnsafeURLError`](#citeget.UnsafeURLError)           | A URL, or an address it resolved to, is outside what the policy allows.   |
 | [`JobLimitExceeded`](#citeget.JobLimitExceeded)         | The owner already has as many acquisitions running as allowed.            |
 
@@ -141,6 +147,12 @@ Outcome of a single URL fetch.
 #### *property* ok *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 True if file was written or already existed (status in {ok, skipped}).
+
+### *class* citeget.Hit(title, url, snippet='', site='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One search result on the target site.
 
 ### *exception* citeget.InvalidDownloadError
 
@@ -212,6 +224,12 @@ results that are already plausibly the right book.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A search result with its score and the signal breakdown behind it.
+
+### *exception* citeget.SearchBackendError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+No usable search backend, or the backend refused the request.
 
 ### *class* citeget.SizeBounds(min_bytes=80000, min_pdf_bytes=300000, implausible_bytes=120000000)
 
@@ -707,6 +725,17 @@ first `<h1>`): it names the file and fills `FetchResult.title`.
 * **Returns:**
   A [`FetchResult`](#citeget.FetchResult) describing what happened.
 
+### citeget.find_on_site(query, , sites=('scribd.com', 'everand.com'), limit=10, backend=None)
+
+Search for *query* on *sites* and return the hits that really are on them.
+
+`backend` is a name from `BACKENDS`, a callable
+`(query, sites, limit) -> [{"title", "url", "snippet"}]`, or `None` for
+the first backend whose keys are set. Duplicates (same URL) are dropped.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](citeget.sitefind.html.md#citeget.sitefind.Hit)]
+
 ### citeget.generate_search_queries(ref)
 
 Generate a sequence of search queries from most to least specific.
@@ -877,6 +906,17 @@ Return names of all registered strategies.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### citeget.load_shelf(shelf=None)
+
+The reading list: one dict per saved link, oldest first.
+
+A line that is not a JSON object with a string `url` (a half-written
+append, a merge marker, a hand edit) is skipped, so one bad line never
+makes the list unreadable.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 ### citeget.main_content(html)
 
 The HTML of the block that most likely holds the article body.
@@ -919,6 +959,16 @@ Merge *parts* (Markdown strings); see the module docstring.
   * **missing_entry** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Template for a cited key with no entry (`{key}`).
 * **Return type:**
   [`MergedDocument`](#citeget.MergedDocument)
+
+### citeget.open_in_browser(urls, , sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
+
+Open up to *max_tabs* of *urls* in the user’s default browser; return those opened.
+
+Only https URLs on *sites* are opened, each re-serialised from the parts that were checked. The page loads in the user’s own
+browser and session; citeget does nothing further with it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### citeget.parse_reference(text, number=0)
 
@@ -1042,6 +1092,16 @@ Rules:
 * **Raises:**
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If inputs are insufficient or invalid.
   * [**FileNotFoundError**](https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError) – If a specified parent directory doesn’t exist.
+
+### citeget.save_hits(hits, , query='', shelf=None)
+
+Append *hits* not already on the shelf; return the ones added.
+
+The shelf is a JSON-lines file of `{title, url, snippet, site, query,
+found_at, status}` (`status` is `found`; a later step may set others). It holds public links only, no cookies and no account details.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](citeget.sitefind.html.md#citeget.sitefind.Hit)]
 
 ### citeget.score_result(result, \*, title, authors=None, format_preference=('pdf', 'epub', 'azw3', 'mobi', 'azw', 'djvu', 'fb2', 'txt'), language='english', weights=ScoreWeights(title=5.0, author=3.0, format=1.2, language=1.0, size=0.8, decoy_penalty=6.0, stub_penalty=3.0), size_bounds=SizeBounds(min_bytes=80000, min_pdf_bytes=300000, implausible_bytes=120000000), decoy_pattern=re.compile('\\\\b(summary|summaries|workbook|study guide|sparknotes|cliffs?notes|key takeaways|conversation starters|review and analysis|analysis of|insights (?:on|from)|companion to|instaread|blinkist|downloaden|, re.IGNORECASE))
 
@@ -1224,4 +1284,5 @@ Write a references.md with hyperlinks to local downloaded files.
 | [`number`](citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
 | [`rank`](citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
 | [`resolve`](citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
+| [`sitefind`](citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.    |
 | [`validate`](citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |

@@ -20,9 +20,10 @@
 - [citeget.number](_autosummary/citeget.number.html.md): Number keyed citations in a Markdown draft and append a REFERENCES section.
 - [citeget.rank](_autosummary/citeget.rank.html.md): Rank libgen search results against a requested title and author.
 - [citeget.resolve](_autosummary/citeget.resolve.html.md): Composable download and URL-resolution for academic references.
+- [citeget.sitefind](_autosummary/citeget.sitefind.html.md): Find pages on a given site through a search API, keep them, open them by hand.
 - [citeget.validate](_autosummary/citeget.validate.html.md): Validate that a downloaded file is actually the book or paper it claims to be.
 - [For AI agents](ai-agents.html.md): &#96;citeget&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-05 17:17 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 11:15 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
 
 ## Optional
 

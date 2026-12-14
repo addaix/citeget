@@ -126,6 +126,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/citeget.number.html">citeget.number</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/citeget.resolve.html">citeget.resolve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/citeget.sitefind.html">citeget.sitefind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/citeget.validate.html">citeget.validate</a></li>
 </ul>
 </li>
@@ -637,26 +638,140 @@
 
 </span><span id="line-441">
 </span><span id="line-442">
-</span><span id="line-443"><span class="c1"># The commands the CLI dispatches. Named so a test can assert on the list</span>
-</span><span id="line-444"><span class="c1"># itself rather than re-deriving it from the parser.</span>
-</span><span id="line-445"><span class="n">COMMANDS</span> <span class="o">=</span> <span class="p">[</span><span class="n">search</span><span class="p">,</span> <span class="n">download</span><span class="p">,</span> <span class="n">get_book</span><span class="p">,</span> <span class="n">acquire</span><span class="p">,</span> <span class="n">fetch</span><span class="p">,</span> <span class="n">check_mirrors</span><span class="p">,</span> <span class="n">number</span><span class="p">]</span>
-</span><span id="line-446">
+</span><span id="line-443"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_sites</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span id="line-444"><span class="w">    </span><span class="sd">"""``"a.com, https://www.b.org/x"`` -&gt; ``("a.com", "www.b.org")``; exit 2 on a non-host."""</span>
+</span><span id="line-445">    <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span id="line-446">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 </span><span id="line-447">
-<div class="viewcode-block" id="main">
-<a class="viewcode-back" href="../../_autosummary/citeget.cli.html#citeget.cli.main">[docs]</a>
-</span><span id="line-448"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
-</span><span id="line-449"><span class="w">    </span><span class="sd">"""CLI dispatcher. Returns the exit code.</span>
-</span><span id="line-450">
-</span><span id="line-451"><span class="sd">    ``cw.dispatch`` returns the exit code rather than exiting, so the caller</span>
-</span><span id="line-452"><span class="sd">    turns it into a process status: the console script does ``sys.exit(main())``</span>
-</span><span id="line-453"><span class="sd">    and ``citeget/__main__.py`` does ``raise SystemExit(main())``.</span>
-</span><span id="line-454"><span class="sd">    """</span>
-</span><span id="line-455">    <span class="k">return</span> <span class="n">cw</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">COMMANDS</span><span class="p">)</span></div>
-
+</span><span id="line-448">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-449">    <span class="k">for</span> <span class="n">raw</span> <span class="ow">in</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">()):</span>
+</span><span id="line-450">        <span class="n">host</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">raw</span> <span class="k">if</span> <span class="s2">"//"</span> <span class="ow">in</span> <span class="n">raw</span> <span class="k">else</span> <span class="s2">"//"</span> <span class="o">+</span> <span class="n">raw</span><span class="p">)</span><span class="o">.</span><span class="n">hostname</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span id="line-451">        <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:[a-z0-9-]+\.)+[a-z]{2,}"</span><span class="p">,</span> <span class="n">host</span><span class="p">):</span>
+</span><span id="line-452">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"error: </span><span class="si">{</span><span class="n">raw</span><span class="si">!r}</span><span class="s2"> is not a host name like scribd.com"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span id="line-453">            <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="line-454">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
+</span><span id="line-455">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
 </span><span id="line-456">
 </span><span id="line-457">
-</span><span id="line-458"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="line-459">    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+<div class="viewcode-block" id="find">
+<a class="viewcode-back" href="../../_autosummary/citeget.cli.html#citeget.cli.find">[docs]</a>
+</span><span id="line-458"><span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span>
+</span><span id="line-459">    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-460">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-461">    <span class="n">site</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-462">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+</span><span id="line-463">    <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-464">    <span class="n">no_save</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-465">    <span class="nb">open</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-466">    <span class="n">open_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+</span><span id="line-467">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-468"><span class="p">):</span>
+</span><span id="line-469"><span class="w">    </span><span class="sd">"""Find pages on Scribd/Everand (or any site) by search API; keep the links.</span>
+</span><span id="line-470">
+</span><span id="line-471"><span class="sd">    Never touches the site itself: it asks a search API for ``query`` restricted</span>
+</span><span id="line-472"><span class="sd">    to the site, prints the hits, adds them to a reading list, and with --open</span>
+</span><span id="line-473"><span class="sd">    opens them in your own browser so you download by hand with your own account.</span>
+</span><span id="line-474">
+</span><span id="line-475"><span class="sd">    :param query: What to look for (title, author, topic).</span>
+</span><span id="line-476"><span class="sd">    :param site: Comma-separated hosts to restrict to (default: scribd.com,everand.com).</span>
+</span><span id="line-477"><span class="sd">    :param limit: Most hits to return.</span>
+</span><span id="line-478"><span class="sd">    :param backend: "tavily" or "google" (default: the first whose keys are set).</span>
+</span><span id="line-479"><span class="sd">    :param no_save: Do not add the hits to the reading list.</span>
+</span><span id="line-480"><span class="sd">    :param open: Open the hits in your default browser.</span>
+</span><span id="line-481"><span class="sd">    :param open_max: Most tabs --open will open at once.</span>
+</span><span id="line-482"><span class="sd">    :param shelf: Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).</span>
+</span><span id="line-483"><span class="sd">    """</span>
+</span><span id="line-484">    <span class="kn">from</span><span class="w"> </span><span class="nn">citeget.sitefind</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-485">        <span class="n">DEFAULT_SITES</span><span class="p">,</span>
+</span><span id="line-486">        <span class="n">SearchBackendError</span><span class="p">,</span>
+</span><span id="line-487">        <span class="n">find_on_site</span><span class="p">,</span>
+</span><span id="line-488">        <span class="n">open_in_browser</span><span class="p">,</span>
+</span><span id="line-489">        <span class="n">save_hits</span><span class="p">,</span>
+</span><span id="line-490">    <span class="p">)</span>
+</span><span id="line-491">
+</span><span id="line-492">    <span class="n">sites</span> <span class="o">=</span> <span class="n">_parse_sites</span><span class="p">(</span><span class="n">site</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DEFAULT_SITES</span>
+</span><span id="line-493">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-494">        <span class="n">hits</span> <span class="o">=</span> <span class="n">find_on_site</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">sites</span><span class="o">=</span><span class="n">sites</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-495">    <span class="k">except</span> <span class="n">SearchBackendError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+</span><span id="line-496">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"error: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span id="line-497">        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="line-498">    <span class="k">if</span> <span class="ow">not</span> <span class="n">hits</span><span class="p">:</span>
+</span><span id="line-499">        <span class="nb">print</span><span class="p">(</span><span class="s2">"No results on "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sites</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"."</span><span class="p">)</span>
+</span><span id="line-500">        <span class="k">return</span>
+</span><span id="line-501">    <span class="n">added</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">no_save</span> <span class="k">else</span> <span class="n">save_hits</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">shelf</span><span class="o">=</span><span class="n">shelf</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-502">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+</span><span id="line-503">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">title</span><span class="p">[:</span><span class="mi">90</span><span class="p">]</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'(no title)'</span><span class="si">}</span><span class="se">\n</span><span class="s2">    </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-504">    <span class="k">if</span> <span class="ow">not</span> <span class="n">no_save</span><span class="p">:</span>
+</span><span id="line-505">        <span class="nb">print</span><span class="p">(</span>
+</span><span id="line-506">            <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Saved </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">added</span><span class="p">)</span><span class="si">}</span><span class="s2"> new link(s) to the reading list (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">added</span><span class="p">)</span><span class="si">}</span><span class="s2"> already there)."</span>
+</span><span id="line-507">        <span class="p">)</span>
+</span><span id="line-508">    <span class="k">if</span> <span class="nb">open</span><span class="p">:</span>
+</span><span id="line-509">        <span class="n">opened</span> <span class="o">=</span> <span class="n">open_in_browser</span><span class="p">([</span><span class="n">h</span><span class="o">.</span><span class="n">url</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">],</span> <span class="n">sites</span><span class="o">=</span><span class="n">sites</span><span class="p">,</span> <span class="n">max_tabs</span><span class="o">=</span><span class="n">open_max</span><span class="p">)</span>
+</span><span id="line-510">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Opened </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">opened</span><span class="p">)</span><span class="si">}</span><span class="s2"> in your browser."</span><span class="p">)</span></div>
+
+</span><span id="line-511">
+</span><span id="line-512">
+<div class="viewcode-block" id="shelf">
+<a class="viewcode-back" href="../../_autosummary/citeget.cli.html#citeget.cli.shelf">[docs]</a>
+</span><span id="line-513"><span class="k">def</span><span class="w"> </span><span class="nf">shelf</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">open</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">open_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">site</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">):</span>
+</span><span id="line-514"><span class="w">    </span><span class="sd">"""Show the saved reading list (links found with `find`); --open opens the newest.</span>
+</span><span id="line-515">
+</span><span id="line-516"><span class="sd">    :param open: Open the newest links in your default browser.</span>
+</span><span id="line-517"><span class="sd">    :param open_max: Most tabs --open will open at once.</span>
+</span><span id="line-518"><span class="sd">    :param site: Comma-separated hosts --open may open (default: scribd.com,everand.com).</span>
+</span><span id="line-519"><span class="sd">    :param path: Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).</span>
+</span><span id="line-520"><span class="sd">    """</span>
+</span><span id="line-521">    <span class="kn">from</span><span class="w"> </span><span class="nn">citeget.sitefind</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_SITES</span><span class="p">,</span> <span class="n">load_shelf</span><span class="p">,</span> <span class="n">open_in_browser</span>
+</span><span id="line-522">
+</span><span id="line-523">    <span class="n">rows</span> <span class="o">=</span> <span class="n">load_shelf</span><span class="p">(</span><span class="n">path</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-524">    <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+</span><span id="line-525">        <span class="nb">print</span><span class="p">(</span><span class="s2">"The reading list is empty. Add to it with `citeget find &lt;query&gt;`."</span><span class="p">)</span>
+</span><span id="line-526">        <span class="k">return</span>
+</span><span id="line-527">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+</span><span id="line-528">        <span class="nb">print</span><span class="p">(</span>
+</span><span id="line-529">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'title'</span><span class="p">][:</span><span class="mi">90</span><span class="p">]</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'(no title)'</span><span class="si">}</span><span class="se">\n</span><span class="s2">     </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'url'</span><span class="p">]</span><span class="si">}</span><span class="s2">   [</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'query'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">]"</span>
+</span><span id="line-530">        <span class="p">)</span>
+</span><span id="line-531">    <span class="k">if</span> <span class="nb">open</span><span class="p">:</span>
+</span><span id="line-532">        <span class="n">sites</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-533">            <span class="n">_parse_sites</span><span class="p">(</span><span class="n">site</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DEFAULT_SITES</span>
+</span><span id="line-534">        <span class="p">)</span>  <span class="c1"># never read from the file being checked</span>
+</span><span id="line-535">        <span class="n">opened</span> <span class="o">=</span> <span class="n">open_in_browser</span><span class="p">(</span>
+</span><span id="line-536">            <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"url"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">rows</span><span class="p">)],</span> <span class="n">sites</span><span class="o">=</span><span class="n">sites</span><span class="p">,</span> <span class="n">max_tabs</span><span class="o">=</span><span class="n">open_max</span>
+</span><span id="line-537">        <span class="p">)</span>
+</span><span id="line-538">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Opened </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">opened</span><span class="p">)</span><span class="si">}</span><span class="s2"> (newest first) in your browser."</span><span class="p">)</span></div>
+
+</span><span id="line-539">
+</span><span id="line-540">
+</span><span id="line-541"><span class="c1"># The commands the CLI dispatches. Named so a test can assert on the list</span>
+</span><span id="line-542"><span class="c1"># itself rather than re-deriving it from the parser.</span>
+</span><span id="line-543"><span class="n">COMMANDS</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-544">    <span class="n">search</span><span class="p">,</span>
+</span><span id="line-545">    <span class="n">download</span><span class="p">,</span>
+</span><span id="line-546">    <span class="n">get_book</span><span class="p">,</span>
+</span><span id="line-547">    <span class="n">acquire</span><span class="p">,</span>
+</span><span id="line-548">    <span class="n">fetch</span><span class="p">,</span>
+</span><span id="line-549">    <span class="n">check_mirrors</span><span class="p">,</span>
+</span><span id="line-550">    <span class="n">number</span><span class="p">,</span>
+</span><span id="line-551">    <span class="n">find</span><span class="p">,</span>
+</span><span id="line-552">    <span class="n">shelf</span><span class="p">,</span>
+</span><span id="line-553"><span class="p">]</span>
+</span><span id="line-554">
+</span><span id="line-555">
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../../_autosummary/citeget.cli.html#citeget.cli.main">[docs]</a>
+</span><span id="line-556"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span id="line-557"><span class="w">    </span><span class="sd">"""CLI dispatcher. Returns the exit code.</span>
+</span><span id="line-558">
+</span><span id="line-559"><span class="sd">    ``cw.dispatch`` returns the exit code rather than exiting, so the caller</span>
+</span><span id="line-560"><span class="sd">    turns it into a process status: the console script does ``sys.exit(main())``</span>
+</span><span id="line-561"><span class="sd">    and ``citeget/__main__.py`` does ``raise SystemExit(main())``.</span>
+</span><span id="line-562"><span class="sd">    """</span>
+</span><span id="line-563">    <span class="k">return</span> <span class="n">cw</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">COMMANDS</span><span class="p">)</span></div>
+
+</span><span id="line-564">
+</span><span id="line-565">
+</span><span id="line-566"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="line-567">    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -670,7 +785,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=1c26a428"></script>
+    <script src="../../_static/documentation_options.js?v=2bde2e42"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

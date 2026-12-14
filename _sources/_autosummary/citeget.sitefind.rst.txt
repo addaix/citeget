@@ -1,0 +1,39 @@
+citeget.sitefind
+================
+
+.. automodule:: citeget.sitefind
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DEFAULT_SITES
+      DEFAULT_SHELF
+      DEFAULT_OPEN_MAX
+      BACKENDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      available_backends
+      find_on_site
+      google_cse_backend
+      load_shelf
+      open_in_browser
+      save_hits
+      tavily_backend
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Hit
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      SearchBackendError
+   

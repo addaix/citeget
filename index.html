@@ -95,6 +95,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.number.html">citeget.number</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.resolve.html">citeget.resolve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.sitefind.html">citeget.sitefind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.validate.html">citeget.validate</a></li>
 </ul>
 </li>
@@ -202,6 +203,17 @@
 </span></code></pre></div>
 </div>
 <p>The citation pattern, the number format, the reference-line template and the heading are keyword arguments.</p>
+</section>
+<section id="finding-scribd-and-everand-pages-you-download-by-hand">
+<h3>Finding Scribd and Everand pages (you download by hand)<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#finding-scribd-and-everand-pages-you-download-by-hand" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#finding-scribd-and-everand-pages-you-download-by-hand'">¶</a></h3>
+<p>Scribd and Everand bar bots and automated downloads in their terms, so citeget does not log in to them or download from them. What it does is the finding: ask a search API for your query restricted to those sites, keep the links, and open them in your own browser, where you click Download with your own account.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">citeget<span class="w"> </span>find<span class="w"> </span><span class="s2">"Crossing the Chasm Geoffrey Moore"</span><span class="w">          </span><span class="c1"># prints hits, adds them to the reading list</span>
+</span><span id="line-2">citeget<span class="w"> </span>find<span class="w"> </span><span class="s2">"crossing the chasm"</span><span class="w"> </span>--open<span class="w">                  </span><span class="c1"># also opens the top hits (max 5 tabs) in your browser</span>
+</span><span id="line-3">citeget<span class="w"> </span>find<span class="w"> </span><span class="s2">"cardiac MRI protocol"</span><span class="w"> </span>--site<span class="w"> </span>scribd.com<span class="w"> </span>--limit<span class="w"> </span><span class="m">20</span>
+</span><span id="line-4">citeget<span class="w"> </span>shelf<span class="w">                                             </span><span class="c1"># the saved list; `shelf --open` opens the newest</span>
+</span></code></pre></div>
+</div>
+<p>Needs one search key in the environment: <code class="docutils literal notranslate"><span class="pre">TAVILY_API_KEY</span></code> (default), or <code class="docutils literal notranslate"><span class="pre">GOOGLE_API_KEY</span></code> with <code class="docutils literal notranslate"><span class="pre">GOOGLE_SEARCH_ENGINE_ID</span></code> (<code class="docutils literal notranslate"><span class="pre">--backend</span> <span class="pre">google</span></code>). The list is <code class="docutils literal notranslate"><span class="pre">~/.local/share/citeget/reading_list.jsonl</span></code>: public links only, no cookies or account details. <code class="docutils literal notranslate"><span class="pre">--site</span></code> takes any host, so the same command finds pages on other sites you prefer to download by hand.</p>
 </section>
 <section id="python-api">
 <h3>Python API<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#python-api" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#python-api'">¶</a></h3>
@@ -450,7 +462,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 17:17 UTC from <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d">0529dd3</a> (main) · citeget 0.2.35 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-14 11:15 UTC from <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d">aef2f45</a> (main) · citeget 0.2.36 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -458,6 +470,7 @@
 <li><a :data-current="activeSection === '#quick-start'" class="reference internal" href="#quick-start">Quick start</a><ul>
 <li><a :data-current="activeSection === '#cli'" class="reference internal" href="#cli">CLI</a></li>
 <li><a :data-current="activeSection === '#numbering-keyed-citations'" class="reference internal" href="#numbering-keyed-citations">Numbering keyed citations</a></li>
+<li><a :data-current="activeSection === '#finding-scribd-and-everand-pages-you-download-by-hand'" class="reference internal" href="#finding-scribd-and-everand-pages-you-download-by-hand">Finding Scribd and Everand pages (you download by hand)</a></li>
 <li><a :data-current="activeSection === '#python-api'" class="reference internal" href="#python-api">Python API</a></li>
 <li><a :data-current="activeSection === '#getting-a-specific-book'" class="reference internal" href="#getting-a-specific-book">Getting a specific book</a></li>
 <li><a :data-current="activeSection === '#download-validation'" class="reference internal" href="#download-validation">Download validation</a></li>
@@ -486,7 +499,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=1c26a428"></script>
+<script src="_static/documentation_options.js?v=2bde2e42"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

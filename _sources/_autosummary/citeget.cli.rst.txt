@@ -12,8 +12,10 @@ citeget.cli
       check_mirrors
       download
       fetch
+      find
       get_book
       main
       number
       search
+      shelf
    

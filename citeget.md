@@ -1,4 +1,4 @@
-> built 2026-12-05 17:17 UTC from 0529dd3 (main) · citeget 0.2.35. Details: build_info.json
+> built 2026-12-14 11:15 UTC from aef2f45 (main) · citeget 0.2.36. Details: build_info.json
 
 # index.html.md
 
@@ -99,6 +99,19 @@ print(out.unused)  # registry keys never cited
 ```
 
 The citation pattern, the number format, the reference-line template and the heading are keyword arguments.
+
+### Finding Scribd and Everand pages (you download by hand)
+
+Scribd and Everand bar bots and automated downloads in their terms, so citeget does not log in to them or download from them. What it does is the finding: ask a search API for your query restricted to those sites, keep the links, and open them in your own browser, where you click Download with your own account.
+
+```bash
+citeget find "Crossing the Chasm Geoffrey Moore"          # prints hits, adds them to the reading list
+citeget find "crossing the chasm" --open                  # also opens the top hits (max 5 tabs) in your browser
+citeget find "cardiac MRI protocol" --site scribd.com --limit 20
+citeget shelf                                             # the saved list; `shelf --open` opens the newest
+```
+
+Needs one search key in the environment: `TAVILY_API_KEY` (default), or `GOOGLE_API_KEY` with `GOOGLE_SEARCH_ENGINE_ID` (`--backend google`). The list is `~/.local/share/citeget/reading_list.jsonl`: public links only, no cookies or account details. `--site` takes any host, so the same command finds pages on other sites you prefer to download by hand.
 
 ### Python API
 
@@ -632,15 +645,17 @@ Can be used standalone or dispatched via cw.
 
 ### Functions
 
-| [`acquire`](_autosummary/citeget.cli.html.md#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                            |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`check_mirrors`](_autosummary/citeget.cli.html.md#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.         |
-| [`download`](_autosummary/citeget.cli.html.md#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                   |
-| [`fetch`](_autosummary/citeget.cli.html.md#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.         |
-| [`get_book`](_autosummary/citeget.cli.html.md#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.     |
-| [`main`](_autosummary/citeget.cli.html.md#citeget.cli.main)()                                            | CLI dispatcher.                                                           |
-| [`number`](_autosummary/citeget.cli.html.md#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES. |
-| [`search`](_autosummary/citeget.cli.html.md#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                      |
+| [`acquire`](_autosummary/citeget.cli.html.md#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                                  |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`check_mirrors`](_autosummary/citeget.cli.html.md#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.               |
+| [`download`](_autosummary/citeget.cli.html.md#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                         |
+| [`fetch`](_autosummary/citeget.cli.html.md#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.               |
+| [`find`](_autosummary/citeget.cli.html.md#citeget.cli.find)(query, \*[, site, limit, backend, ...])      | Find pages on Scribd/Everand (or any site) by search API; keep the links.       |
+| [`get_book`](_autosummary/citeget.cli.html.md#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.           |
+| [`main`](_autosummary/citeget.cli.html.md#citeget.cli.main)()                                            | CLI dispatcher.                                                                 |
+| [`number`](_autosummary/citeget.cli.html.md#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.       |
+| [`search`](_autosummary/citeget.cli.html.md#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                            |
+| [`shelf`](_autosummary/citeget.cli.html.md#citeget.cli.shelf)(\*[, open, open_max, site, path])           | Show the saved reading list (links found with `find`); --open opens the newest. |
 
 ### citeget.cli.acquire(reference_file, , work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
 
@@ -719,6 +734,24 @@ automatically.
   * **retries** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Extra attempts on connection resets, 429 and 5xx (default 2;
     0 for one attempt). A server’s Retry-After is honoured, up to 60s.
 
+### citeget.cli.find(query, , site='', limit=10, backend='', no_save=False, open=False, open_max=5, shelf='')
+
+Find pages on Scribd/Everand (or any site) by search API; keep the links.
+
+Never touches the site itself: it asks a search API for `query` restricted
+to the site, prints the hits, adds them to a reading list, and with –open
+opens them in your own browser so you download by hand with your own account.
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to look for (title, author, topic).
+  * **site** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated hosts to restrict to (default: scribd.com,everand.com).
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most hits to return.
+  * **backend** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “tavily” or “google” (default: the first whose keys are set).
+  * **no_save** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Do not add the hits to the reading list.
+  * **open** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Open the hits in your default browser.
+  * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
+  * **shelf** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
+
 ### citeget.cli.get_book(title, , authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
 
 Acquire one copy of a specific book, ranked against title and author.
@@ -769,6 +802,16 @@ Search libgen and print results as a numbered table.
   * **results_per_page** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Results per page (25, 50, or 100).
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
+
+### citeget.cli.shelf(, open=False, open_max=5, site='', path='')
+
+Show the saved reading list (links found with `find`); –open opens the newest.
+
+* **Parameters:**
+  * **open** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Open the newest links in your default browser.
+  * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
+  * **site** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated hosts –open may open (default: scribd.com,everand.com).
+  * **path** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
 
 
 # _autosummary/citeget.content.html.md
@@ -1739,6 +1782,10 @@ Topics (for libgen search):
 | [`infer_filename`](_autosummary/citeget.html.md#citeget.infer_filename)(entry, ext)                         | Infer a filename for *entry*, ending in `.{ext}`.                                                                       |
 | [`html_to_markdown`](_autosummary/citeget.html.md#citeget.html_to_markdown)(html, \*[, source_url, ...])      | Convert *html* to clean Markdown.                                                                                       |
 | [`html_to_pdf`](_autosummary/citeget.html.md#citeget.html_to_pdf)(url, \*[, html, policy])               | Render *url* to PDF bytes via pdfkit/wkhtmltopdf.                                                                       |
+| [`find_on_site`](_autosummary/citeget.html.md#citeget.find_on_site)(query, \*[, sites, limit, backend])   | Search for *query* on *sites* and return the hits that really are on them.                                              |
+| [`save_hits`](_autosummary/citeget.html.md#citeget.save_hits)(hits, \*[, query, shelf])                | Append *hits* not already on the shelf; return the ones added.                                                          |
+| [`load_shelf`](_autosummary/citeget.html.md#citeget.load_shelf)([shelf])                                | The reading list: one dict per saved link, oldest first.                                                                |
+| [`open_in_browser`](_autosummary/citeget.html.md#citeget.open_in_browser)(urls, \*[, sites, max_tabs, ...])  | Open up to *max_tabs* of *urls* in the user's default browser; return those opened.                                     |
 | [`job_slot`](_autosummary/citeget.html.md#citeget.job_slot)(key, \*[, max_concurrent, lock_dir])      | Hold one of *key*'s concurrency slots for the duration of the block.                                                    |
 
 ### Classes
@@ -1755,6 +1802,7 @@ Topics (for libgen search):
 | [`AcquisitionResult`](_autosummary/citeget.html.md#citeget.AcquisitionResult)(reference[, success, ...])      | Result of trying to acquire a reference.                           |
 | [`FetchResult`](_autosummary/citeget.html.md#citeget.FetchResult)(url, status[, output_file, ...])      | Outcome of a single URL fetch.                                     |
 | [`UrlEntry`](_autosummary/citeget.html.md#citeget.UrlEntry)(url[, title, ref])                       | A URL with optional context preserved for filename inference.      |
+| [`Hit`](_autosummary/citeget.html.md#citeget.Hit)(title, url[, snippet, site])                  | One search result on the target site.                              |
 | [`NetPolicy`](_autosummary/citeget.html.md#citeget.NetPolicy)([allow_private, allowed_schemes, ...])  | What outbound requests are allowed to reach.                       |
 
 ### Exceptions
@@ -1762,6 +1810,7 @@ Topics (for libgen search):
 | [`MirrorUnreachableError`](_autosummary/citeget.html.md#citeget.MirrorUnreachableError)   | Raised when no libgen mirror could be reached.                            |
 |---------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | [`InvalidDownloadError`](_autosummary/citeget.html.md#citeget.InvalidDownloadError)     | Raised when downloaded bytes are not a usable copy of the requested file. |
+| [`SearchBackendError`](_autosummary/citeget.html.md#citeget.SearchBackendError)       | No usable search backend, or the backend refused the request.             |
 | [`UnsafeURLError`](_autosummary/citeget.html.md#citeget.UnsafeURLError)           | A URL, or an address it resolved to, is outside what the policy allows.   |
 | [`JobLimitExceeded`](_autosummary/citeget.html.md#citeget.JobLimitExceeded)         | The owner already has as many acquisitions running as allowed.            |
 
@@ -1786,6 +1835,12 @@ Outcome of a single URL fetch.
 #### *property* ok *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 True if file was written or already existed (status in {ok, skipped}).
+
+### *class* citeget.Hit(title, url, snippet='', site='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One search result on the target site.
 
 ### *exception* citeget.InvalidDownloadError
 
@@ -1857,6 +1912,12 @@ results that are already plausibly the right book.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A search result with its score and the signal breakdown behind it.
+
+### *exception* citeget.SearchBackendError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+No usable search backend, or the backend refused the request.
 
 ### *class* citeget.SizeBounds(min_bytes=80000, min_pdf_bytes=300000, implausible_bytes=120000000)
 
@@ -2352,6 +2413,17 @@ first `<h1>`): it names the file and fills `FetchResult.title`.
 * **Returns:**
   A [`FetchResult`](_autosummary/citeget.html.md#citeget.FetchResult) describing what happened.
 
+### citeget.find_on_site(query, , sites=('scribd.com', 'everand.com'), limit=10, backend=None)
+
+Search for *query* on *sites* and return the hits that really are on them.
+
+`backend` is a name from `BACKENDS`, a callable
+`(query, sites, limit) -> [{"title", "url", "snippet"}]`, or `None` for
+the first backend whose keys are set. Duplicates (same URL) are dropped.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.Hit)]
+
 ### citeget.generate_search_queries(ref)
 
 Generate a sequence of search queries from most to least specific.
@@ -2522,6 +2594,17 @@ Return names of all registered strategies.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### citeget.load_shelf(shelf=None)
+
+The reading list: one dict per saved link, oldest first.
+
+A line that is not a JSON object with a string `url` (a half-written
+append, a merge marker, a hand edit) is skipped, so one bad line never
+makes the list unreadable.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 ### citeget.main_content(html)
 
 The HTML of the block that most likely holds the article body.
@@ -2564,6 +2647,16 @@ Merge *parts* (Markdown strings); see the module docstring.
   * **missing_entry** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Template for a cited key with no entry (`{key}`).
 * **Return type:**
   [`MergedDocument`](_autosummary/citeget.html.md#citeget.MergedDocument)
+
+### citeget.open_in_browser(urls, , sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
+
+Open up to *max_tabs* of *urls* in the user’s default browser; return those opened.
+
+Only https URLs on *sites* are opened, each re-serialised from the parts that were checked. The page loads in the user’s own
+browser and session; citeget does nothing further with it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### citeget.parse_reference(text, number=0)
 
@@ -2687,6 +2780,16 @@ Rules:
 * **Raises:**
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If inputs are insufficient or invalid.
   * [**FileNotFoundError**](https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError) – If a specified parent directory doesn’t exist.
+
+### citeget.save_hits(hits, , query='', shelf=None)
+
+Append *hits* not already on the shelf; return the ones added.
+
+The shelf is a JSON-lines file of `{title, url, snippet, site, query,
+found_at, status}` (`status` is `found`; a later step may set others). It holds public links only, no cookies and no account details.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.Hit)]
 
 ### citeget.score_result(result, \*, title, authors=None, format_preference=('pdf', 'epub', 'azw3', 'mobi', 'azw', 'djvu', 'fb2', 'txt'), language='english', weights=ScoreWeights(title=5.0, author=3.0, format=1.2, language=1.0, size=0.8, decoy_penalty=6.0, stub_penalty=3.0), size_bounds=SizeBounds(min_bytes=80000, min_pdf_bytes=300000, implausible_bytes=120000000), decoy_pattern=re.compile('\\\\b(summary|summaries|workbook|study guide|sparknotes|cliffs?notes|key takeaways|conversation starters|review and analysis|analysis of|insights (?:on|from)|companion to|instaread|blinkist|downloaden|, re.IGNORECASE))
 
@@ -2869,6 +2972,7 @@ Write a references.md with hyperlinks to local downloaded files.
 | [`number`](_autosummary/citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
 | [`rank`](_autosummary/citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
 | [`resolve`](_autosummary/citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
+| [`sitefind`](_autosummary/citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.    |
 | [`validate`](_autosummary/citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |
 
 
@@ -4199,6 +4303,164 @@ Wrap a strategy to append a log entry on each call.
   [`AcquisitionStrategy`](_autosummary/citeget.resolve.html.md#citeget.resolve.AcquisitionStrategy)
 
 
+# _autosummary/citeget.sitefind.html.md
+
+# citeget.sitefind
+
+Find pages on a given site through a search API, keep them, open them by hand.
+
+For sites citeget must not automate (Scribd and Everand bar bots, scrapers and
+automated downloads in their terms), the useful part that is still allowed is
+*finding* the page: ask a search engine for `query` restricted to the site,
+keep the links in a reading list, and, if asked, open them in the user’s own
+browser, where the user downloads by hand with their own account.
+
+Nothing here talks to the target site. The only network calls go to the search
+API (through [`citeget.netguard`](_autosummary/citeget.netguard.html.md#module-citeget.netguard)), which is an official, keyed API, never a
+scraped results page.
+
+```pycon
+>>> _on_site(["https://www.scribd.com/doc/2", "https://evil.example/scribd.com"], ("scribd.com",))
+['https://www.scribd.com/doc/2']
+```
+
+Seams (keyword-only on [`find_on_site()`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.find_on_site)): `sites` (which hosts count),
+`backend` (a name from [`BACKENDS`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.BACKENDS) or any `(query, sites, limit) ->
+list[dict]` callable), `limit`. A new engine is one function and one entry
+in [`BACKENDS`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.BACKENDS).
+
+Keys come from the environment and are sent only in the request header or
+query to the search API; they are never part of an error message or a saved
+file. `TAVILY_API_KEY` selects Tavily; `GOOGLE_API_KEY` with
+`GOOGLE_SEARCH_ENGINE_ID` selects Google’s Programmable Search JSON API.
+
+### Module Attributes
+
+| [`DEFAULT_SITES`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.DEFAULT_SITES)    | Scribd (documents) and Everand (ebooks, audiobooks).                                         |
+|-------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| [`DEFAULT_SHELF`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.DEFAULT_SHELF)    | Where the reading list lives unless told otherwise.                                          |
+| [`DEFAULT_OPEN_MAX`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.DEFAULT_OPEN_MAX) | Most pages `open_in_browser` opens in one call, so a broad query cannot open dozens of tabs. |
+| [`BACKENDS`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.BACKENDS)         | Name -> (backend, environment variables it needs).                                           |
+
+### Functions
+
+| [`available_backends`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.available_backends)()                              | Names of the backends whose environment variables are all set.                      |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`find_on_site`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.find_on_site)(query, \*[, sites, limit, backend])  | Search for *query* on *sites* and return the hits that really are on them.          |
+| [`google_cse_backend`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.google_cse_backend)(query, sites, limit)           | Google's Programmable Search JSON API, with `site:` operators in the query.         |
+| [`load_shelf`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.load_shelf)([shelf])                               | The reading list: one dict per saved link, oldest first.                            |
+| [`open_in_browser`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.open_in_browser)(urls, \*[, sites, max_tabs, ...]) | Open up to *max_tabs* of *urls* in the user's default browser; return those opened. |
+| [`save_hits`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.save_hits)(hits, \*[, query, shelf])               | Append *hits* not already on the shelf; return the ones added.                      |
+| [`tavily_backend`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.tavily_backend)(query, sites, limit)               | Tavily's search API, restricted with `include_domains`.                             |
+
+### Classes
+
+| [`Hit`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.Hit)(title, url[, snippet, site])   | One search result on the target site.   |
+|-------------------------------------------------------------------------------------|-----------------------------------------|
+
+### Exceptions
+
+| [`SearchBackendError`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.SearchBackendError)   | No usable search backend, or the backend refused the request.   |
+|-----------------------------------------------------------------------|-----------------------------------------------------------------|
+
+### citeget.sitefind.BACKENDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Sequence](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [int](https://docs.python.org/3/builtins/functions.html#int)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[dict](https://docs.python.org/3/builtins/stdtypes.html#dict)]], [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]]]* *= {'google': (<function google_cse_backend>, ('GOOGLE_API_KEY', 'GOOGLE_SEARCH_ENGINE_ID')), 'tavily': (<function tavily_backend>, ('TAVILY_API_KEY',))}*
+
+Name -> (backend, environment variables it needs). Tried in this order when
+no backend is named.
+
+### citeget.sitefind.DEFAULT_OPEN_MAX *= 5*
+
+Most pages `open_in_browser` opens in one call, so a broad query cannot
+open dozens of tabs.
+
+### citeget.sitefind.DEFAULT_SHELF *= PosixPath('~/.local/share/citeget/reading_list.jsonl')*
+
+Where the reading list lives unless told otherwise.
+
+### citeget.sitefind.DEFAULT_SITES *= ('scribd.com', 'everand.com')*
+
+Scribd (documents) and Everand (ebooks, audiobooks).
+They share one login and one terms-of-use page.
+
+* **Type:**
+  Hosts searched by default
+
+### *class* citeget.sitefind.Hit(title, url, snippet='', site='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One search result on the target site.
+
+### *exception* citeget.sitefind.SearchBackendError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+No usable search backend, or the backend refused the request.
+
+### citeget.sitefind.available_backends()
+
+Names of the backends whose environment variables are all set.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### citeget.sitefind.find_on_site(query, , sites=('scribd.com', 'everand.com'), limit=10, backend=None)
+
+Search for *query* on *sites* and return the hits that really are on them.
+
+`backend` is a name from [`BACKENDS`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.BACKENDS), a callable
+`(query, sites, limit) -> [{"title", "url", "snippet"}]`, or `None` for
+the first backend whose keys are set. Duplicates (same URL) are dropped.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.Hit)]
+
+### citeget.sitefind.google_cse_backend(query, sites, limit)
+
+Google’s Programmable Search JSON API, with `site:` operators in the query.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### citeget.sitefind.load_shelf(shelf=None)
+
+The reading list: one dict per saved link, oldest first.
+
+A line that is not a JSON object with a string `url` (a half-written
+append, a merge marker, a hand edit) is skipped, so one bad line never
+makes the list unreadable.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### citeget.sitefind.open_in_browser(urls, , sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
+
+Open up to *max_tabs* of *urls* in the user’s default browser; return those opened.
+
+Only https URLs on *sites* are opened, each re-serialised from the parts that were checked. The page loads in the user’s own
+browser and session; citeget does nothing further with it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### citeget.sitefind.save_hits(hits, , query='', shelf=None)
+
+Append *hits* not already on the shelf; return the ones added.
+
+The shelf is a JSON-lines file of `{title, url, snippet, site, query,
+found_at, status}` (`status` is `found`; a later step may set others). It holds public links only, no cookies and no account details.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](_autosummary/citeget.sitefind.html.md#citeget.sitefind.Hit)]
+
+### citeget.sitefind.tavily_backend(query, sites, limit)
+
+Tavily’s search API, restricted with `include_domains`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+
 # _autosummary/citeget.validate.html.md
 
 # citeget.validate
@@ -4458,20 +4720,18 @@ Validate a file on disk. Extension defaults to the file’s own suffix.
 
 # About this build
 
-This documentation was built on **2026-12-05 17:17 UTC** from commit <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd3</code></a> on branch <code>main</code>, for **citeget 0.2.35** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 11:15 UTC** from commit <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d"><code>aef2f45</code></a> on branch <code>main</code>, for **citeget 0.2.36** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.35) is ahead of the latest release on PyPI (0.2.34): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd395b2876892929c6a6417d230390a5166d</code></a> |
+| Commit              | <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d"><code>aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.2.35</code>                                                                                                                                   |
+| Tags at this commit | <code>0.2.36</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/addaix/citeget</code>                                                                                                        |
 
@@ -4480,9 +4740,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/citeget</code>                                                                |
-| Run          | <a href="https://github.com/addaix/citeget/actions/runs/47546717126">47546717126</a>       |
+| Run          | <a href="https://github.com/addaix/citeget/actions/runs/49273022177">49273022177</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e954d232a0420ebd443e0acbe7632165c62c4e13</code> (in the history of the built commit) |
+| Event commit | <code>ece557c679b99f7f102a0115a5b05722d291cc0f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4507,13 +4767,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, older than the documented version (0.2.35).
+Latest release: <a href="https://pypi.org/project/citeget/0.2.36/">0.2.36</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 0529dd395b2876892929c6a6417d230390a5166d
+git checkout aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

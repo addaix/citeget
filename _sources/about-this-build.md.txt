@@ -5,21 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-05 17:17 UTC** from commit <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd3</code></a> on branch <code>main</code>, for **citeget 0.2.35** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 11:15 UTC** from commit <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d"><code>aef2f45</code></a> on branch <code>main</code>, for **citeget 0.2.36** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.35) is ahead of the latest release on PyPI (0.2.34): these docs describe unreleased code.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/citeget/commit/0529dd395b2876892929c6a6417d230390a5166d"><code>0529dd395b2876892929c6a6417d230390a5166d</code></a> |
+| Commit | <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d"><code>aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.2.35</code> |
+| Tags at this commit | <code>0.2.36</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/addaix/citeget</code> |
 
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/citeget</code> |
-| Run | <a href="https://github.com/addaix/citeget/actions/runs/47546717126">47546717126</a> |
+| Run | <a href="https://github.com/addaix/citeget/actions/runs/49273022177">49273022177</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>e954d232a0420ebd443e0acbe7632165c62c4e13</code> (in the history of the built commit) |
+| Event commit | <code>ece557c679b99f7f102a0115a5b05722d291cc0f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.34/">0.2.34</a>, older than the documented version (0.2.35).
+Latest release: <a href="https://pypi.org/project/citeget/0.2.36/">0.2.36</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 0529dd395b2876892929c6a6417d230390a5166d
+git checkout aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

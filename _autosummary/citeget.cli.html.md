@@ -7,15 +7,17 @@ Can be used standalone or dispatched via cw.
 
 ### Functions
 
-| [`acquire`](#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                            |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`check_mirrors`](#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.         |
-| [`download`](#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                   |
-| [`fetch`](#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.         |
-| [`get_book`](#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.     |
-| [`main`](#citeget.cli.main)()                                            | CLI dispatcher.                                                           |
-| [`number`](#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES. |
-| [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                      |
+| [`acquire`](#citeget.cli.acquire)(reference_file, \*[, work_dir, ...])      | Acquire PDFs for all references in a document.                                  |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`check_mirrors`](#citeget.cli.check_mirrors)(\*[, mirrors, query])               | Probe the configured libgen mirrors and report which are healthy.               |
+| [`download`](#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                         |
+| [`fetch`](#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.               |
+| [`find`](#citeget.cli.find)(query, \*[, site, limit, backend, ...])      | Find pages on Scribd/Everand (or any site) by search API; keep the links.       |
+| [`get_book`](#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.           |
+| [`main`](#citeget.cli.main)()                                            | CLI dispatcher.                                                                 |
+| [`number`](#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.       |
+| [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                            |
+| [`shelf`](#citeget.cli.shelf)(\*[, open, open_max, site, path])           | Show the saved reading list (links found with `find`); --open opens the newest. |
 
 ### citeget.cli.acquire(reference_file, , work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
 
@@ -94,6 +96,24 @@ automatically.
   * **retries** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Extra attempts on connection resets, 429 and 5xx (default 2;
     0 for one attempt). A server’s Retry-After is honoured, up to 60s.
 
+### citeget.cli.find(query, , site='', limit=10, backend='', no_save=False, open=False, open_max=5, shelf='')
+
+Find pages on Scribd/Everand (or any site) by search API; keep the links.
+
+Never touches the site itself: it asks a search API for `query` restricted
+to the site, prints the hits, adds them to a reading list, and with –open
+opens them in your own browser so you download by hand with your own account.
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to look for (title, author, topic).
+  * **site** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated hosts to restrict to (default: scribd.com,everand.com).
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most hits to return.
+  * **backend** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “tavily” or “google” (default: the first whose keys are set).
+  * **no_save** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Do not add the hits to the reading list.
+  * **open** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Open the hits in your default browser.
+  * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
+  * **shelf** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
+
 ### citeget.cli.get_book(title, , authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
 
 Acquire one copy of a specific book, ranked against title and author.
@@ -144,3 +164,13 @@ Search libgen and print results as a numbered table.
   * **results_per_page** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Results per page (25, 50, or 100).
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
+
+### citeget.cli.shelf(, open=False, open_max=5, site='', path='')
+
+Show the saved reading list (links found with `find`); –open opens the newest.
+
+* **Parameters:**
+  * **open** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Open the newest links in your default browser.
+  * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
+  * **site** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated hosts –open may open (default: scribd.com,everand.com).
+  * **path** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).

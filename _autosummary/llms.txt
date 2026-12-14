@@ -18,6 +18,7 @@
 - [citeget.number](citeget.number.html.md): Number keyed citations in a Markdown draft and append a REFERENCES section.
 - [citeget.rank](citeget.rank.html.md): Rank libgen search results against a requested title and author.
 - [citeget.resolve](citeget.resolve.html.md): Composable download and URL-resolution for academic references.
+- [citeget.sitefind](citeget.sitefind.html.md): Find pages on a given site through a search API, keep them, open them by hand.
 - [citeget.validate](citeget.validate.html.md): Validate that a downloaded file is actually the book or paper it claims to be.
 
 ## Optional

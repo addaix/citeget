@@ -58,6 +58,10 @@
       infer_filename
       html_to_markdown
       html_to_pdf
+      find_on_site
+      save_hits
+      load_shelf
+      open_in_browser
       job_slot
    
    .. rubric:: Classes
@@ -75,6 +79,7 @@
       AcquisitionResult
       FetchResult
       UrlEntry
+      Hit
       NetPolicy
    
    .. rubric:: Exceptions
@@ -83,6 +88,7 @@
    
       MirrorUnreachableError
       InvalidDownloadError
+      SearchBackendError
       UnsafeURLError
       JobLimitExceeded
    
@@ -104,4 +110,5 @@
    number
    rank
    resolve
+   sitefind
    validate
