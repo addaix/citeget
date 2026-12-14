@@ -33,6 +33,7 @@ citeget/
 ├── content.py               # Main-article extraction (extractor seam) + Wayback cleanup
 ├── netguard.py              # SSRF guard: every outbound HTTP request goes through it
 ├── joblimit.py              # Per-owner cap on concurrent acquisitions (flock slots)
+├── sitefind.py              # Find pages on a site (Scribd/Everand) via a search API; reading list; open in browser
 ├── extract.py               # Reference-text parsers
 ├── data/                    # Reference docs
 └── article_pub/             # Article publication toolkit
@@ -69,6 +70,7 @@ Install playwright browsers: `python -m playwright install chromium`
 
 ## Key patterns
 
+- **Scribd and Everand are find-only.** Their terms of use bar bots, scrapers and automated download (even for subscribers), and plain HTTP gets a bot "Client Challenge". `citeget find` asks a keyed search API (Tavily, Google Programmable Search) for pages on those hosts and never contacts them; the owner downloads by hand in their own browser. Do not add a Scribd/Everand fetcher, a logged-in browser source, or anything that reuses a cleared challenge: that is the owner's decision, not a default. Search results are untrusted: every URL is checked (https, host equals the site or a subdomain) before it is saved or opened. Research: the annals page named in the ledger `citeget-scribd`.
 - File naming: `{title} ({authors_apa7}, {year}).pdf`
 - Work dir resolution: from reference file, full path, or bare name
 - Rate limiting: 2s default between operations

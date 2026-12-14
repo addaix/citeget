@@ -148,6 +148,16 @@ get_book(title, policy=DEFAULT_POLICY)  # integrity only
 stubborn book "work" — you will hand the user an excerpt or an HTML page and
 report success. If you use it, tell the user you did.
 
+## When libgen has no copy: Scribd and Everand
+
+If a book is not on libgen, it may be on Scribd (documents) or Everand (ebooks, audiobooks). citeget does **not** log in to or download from them: their terms bar automated access and download. It can find the pages and hand the links to the user:
+
+```bash
+citeget find "<title> <author>" --open     # hits go to the reading list; --open opens them in the user's browser
+```
+
+Report the links (and that they are on the reading list, `citeget shelf`), say the user downloads them by hand with their own account, and stop there. Never try to fetch a Scribd/Everand URL with `citeget fetch`, a script or a browser session: it gets a bot challenge, and working around it breaches the terms. Needs `TAVILY_API_KEY` (or `GOOGLE_API_KEY` + `GOOGLE_SEARCH_ENGINE_ID` with `--backend google`).
+
 ## Verify before reporting success
 
 A path is not proof. Cheap, no extra network:

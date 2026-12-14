@@ -440,9 +440,99 @@ def number(draft: str, registry: str, *, output: str = ""):
     )
 
 
+def _parse_sites(text: str) -> tuple:
+    """``"a.com, https://www.b.org/x"`` -> ``("a.com", "www.b.org")``; exit 2 on a non-host."""
+    import re
+    from urllib.parse import urlsplit
+
+    out = []
+    for raw in (s.strip().lower() for s in text.split(",") if s.strip()):
+        host = urlsplit(raw if "//" in raw else "//" + raw).hostname or ""
+        if not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host):
+            print(f"error: {raw!r} is not a host name like scribd.com", file=sys.stderr)
+            raise SystemExit(2)
+        out.append(host)
+    return tuple(out)
+
+
+def find(
+    query: str,
+    *,
+    site: str = "",
+    limit: int = 10,
+    backend: str = "",
+    no_save: bool = False,
+    open: bool = False,
+    open_max: int = 5,
+    shelf: str = "",
+):
+    """Find pages on Scribd/Everand (or any site) by search API; keep the links.
+
+    Never touches the site itself: it asks a search API for ``query`` restricted
+    to the site, prints the hits, adds them to a reading list, and with --open
+    opens them in your own browser so you download by hand with your own account.
+
+    :param query: What to look for (title, author, topic).
+    :param site: Comma-separated hosts to restrict to (default: scribd.com,everand.com).
+    :param limit: Most hits to return.
+    :param backend: "tavily" or "google" (default: the first whose keys are set).
+    :param no_save: Do not add the hits to the reading list.
+    :param open: Open the hits in your default browser.
+    :param open_max: Most tabs --open will open at once.
+    :param shelf: Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
+    """
+    from citeget.sitefind import (
+        DEFAULT_SITES,
+        SearchBackendError,
+        find_on_site,
+        open_in_browser,
+        save_hits,
+    )
+
+    sites = _parse_sites(site) or DEFAULT_SITES
+    try:
+        hits = find_on_site(query, sites=sites, limit=limit, backend=backend or None)
+    except SearchBackendError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+    if not hits:
+        print("No results on " + ", ".join(sites) + ".")
+        return
+    added = [] if no_save else save_hits(hits, query=query, shelf=shelf or None)
+    for i, h in enumerate(hits, 1):
+        print(f"{i:2d}. {h.title[:90] or '(no title)'}\n    {h.url}")
+    if not no_save:
+        print(f"\nSaved {len(added)} new link(s) to the reading list ({len(hits) - len(added)} already there).")
+    if open:
+        opened = open_in_browser([h.url for h in hits], sites=sites, max_tabs=open_max)
+        print(f"Opened {len(opened)} in your browser.")
+
+
+def shelf(*, open: bool = False, open_max: int = 5, site: str = "", path: str = ""):
+    """Show the saved reading list (links found with `find`); --open opens the newest.
+
+    :param open: Open the newest links in your default browser.
+    :param open_max: Most tabs --open will open at once.
+    :param site: Comma-separated hosts --open may open (default: scribd.com,everand.com).
+    :param path: Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
+    """
+    from citeget.sitefind import DEFAULT_SITES, load_shelf, open_in_browser
+
+    rows = load_shelf(path or None)
+    if not rows:
+        print("The reading list is empty. Add to it with `citeget find <query>`.")
+        return
+    for i, r in enumerate(rows, 1):
+        print(f"{i:3d}. {r['title'][:90] or '(no title)'}\n     {r['url']}   [{r.get('query', '')}]")
+    if open:
+        sites = _parse_sites(site) or DEFAULT_SITES  # never read from the file being checked
+        opened = open_in_browser([r["url"] for r in reversed(rows)], sites=sites, max_tabs=open_max)
+        print(f"Opened {len(opened)} (newest first) in your browser.")
+
+
 # The commands the CLI dispatches. Named so a test can assert on the list
 # itself rather than re-deriving it from the parser.
-COMMANDS = [search, download, get_book, acquire, fetch, check_mirrors, number]
+COMMANDS = [search, download, get_book, acquire, fetch, check_mirrors, number, find, shelf]
 
 
 def main():
