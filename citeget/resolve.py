@@ -421,7 +421,7 @@ def url_rewriter(
 
 
 # ---------------------------------------------------------------------------
-# DOI resolver  (Crossref lookup → Unpaywall open-access → sci-hub fallback)
+# DOI resolver  (Crossref lookup → Unpaywall / OpenAlex open-access copies)
 # ---------------------------------------------------------------------------
 
 
@@ -463,8 +463,18 @@ def _lookup_doi_crossref(ref: Reference) -> str:
     return ""
 
 
+UNPAYWALL_EMAIL_ENV = "UNPAYWALL_EMAIL"
+
+
 def _unpaywall_pdf(doi: str, *, email: str = "") -> str:
-    """Query Unpaywall for an open-access PDF URL.  Returns URL or ``""``."""
+    """Query Unpaywall for an open-access PDF URL.  Returns URL or ``""``.
+
+    Unpaywall requires a real contact email (it refuses placeholder domains);
+    without one (argument or ``$UNPAYWALL_EMAIL``) this returns ``""``.
+    """
+    import os
+
+    email = email or os.environ.get(UNPAYWALL_EMAIL_ENV, "")
     if not email:
         return ""
     from citeget import netguard
@@ -483,25 +493,37 @@ def _unpaywall_pdf(doi: str, *, email: str = "") -> str:
         return ""
 
 
+def _openalex_pdf(doi: str) -> str:
+    """Query OpenAlex for the best open-access PDF URL of ``doi`` (no key needed).  Returns URL or ``""``."""
+    from citeget import netguard
+
+    try:
+        resp = netguard.get(f"https://api.openalex.org/works/doi:{doi}", timeout=10)
+        if resp.status_code != 200:
+            return ""
+        best = resp.json().get("best_oa_location") or {}
+        return best.get("pdf_url") or ""
+    except Exception:
+        return ""
+
+
 def doi_resolver(*, email: str = "") -> UrlResolver:
-    """Resolve via DOI: Crossref lookup → Unpaywall (open access) → Sci-Hub.
+    """Resolve via DOI: Crossref lookup → Unpaywall, then OpenAlex (open-access copies only).
+
+    Never returns a shadow-library URL: that is the ``scihub`` strategy's
+    business, which the ``default`` chain runs last and ``open_access`` never runs.
 
     Args:
-        email: Email for the Unpaywall API (optional; skipped if empty).
+        email: Contact email for the Unpaywall API (default ``$UNPAYWALL_EMAIL``;
+            Unpaywall is skipped without one, and OpenAlex is still asked).
     """
 
     def _resolve(ref: Reference) -> list[str]:
         doi = ref.doi or _lookup_doi_crossref(ref)
         if not doi:
             return []
-        urls: list[str] = []
-        # Unpaywall (legal open access)
-        oa_url = _unpaywall_pdf(doi, email=email)
-        if oa_url:
-            urls.append(oa_url)
-        # Sci-hub last resort
-        urls.append(f"https://sci-hub.ru/{doi}")
-        return urls
+        urls = [_unpaywall_pdf(doi, email=email), _openalex_pdf(doi)]
+        return list(dict.fromkeys(u for u in urls if u))
 
     return _resolve  # type: ignore[return-value]
 
