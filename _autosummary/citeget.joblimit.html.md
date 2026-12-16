@@ -65,7 +65,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 The owner already has as many acquisitions running as allowed.
 
-### citeget.joblimit.job_slot(key, , max_concurrent=None, lock_dir=None)
+### citeget.joblimit.job_slot(key, `*`, max_concurrent=None, lock_dir=None)
 
 Hold one of *key*’s concurrency slots for the duration of the block.
 

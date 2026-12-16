@@ -51,7 +51,7 @@ register_resolver("my_rewriter", url_rewriter(rules=rules))
 |---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | [`chain`](#citeget.resolve.chain)(\*strategies)                              | Try *strategies* in order, return the first success.                                                                 |
 | [`chain_resolvers`](#citeget.resolve.chain_resolvers)(\*resolvers)                     | Concatenate URL lists from multiple resolvers (deduped, order-preserving).                                           |
-| [`doi_resolver`](#citeget.resolve.doi_resolver)(\*[, email])                        | Resolve via DOI: Crossref lookup → Unpaywall (open access) → Sci-Hub.                                                |
+| [`doi_resolver`](#citeget.resolve.doi_resolver)(\*[, email])                        | Resolve via DOI: Crossref lookup → Unpaywall, then OpenAlex (open-access copies only).                               |
 | [`get_downloader`](#citeget.resolve.get_downloader)(name)                             | Retrieve a registered downloader by name.                                                                            |
 | [`get_resolver`](#citeget.resolve.get_resolver)(name)                               | Retrieve a registered resolver by name.                                                                              |
 | [`get_strategy`](#citeget.resolve.get_strategy)(name)                               | Retrieve a registered strategy by name.                                                                              |
@@ -125,12 +125,16 @@ Concatenate URL lists from multiple resolvers (deduped, order-preserving).
 * **Return type:**
   [`UrlResolver`](#citeget.resolve.UrlResolver)
 
-### citeget.resolve.doi_resolver(, email='')
+### citeget.resolve.doi_resolver(`*`, email='')
 
-Resolve via DOI: Crossref lookup → Unpaywall (open access) → Sci-Hub.
+Resolve via DOI: Crossref lookup → Unpaywall, then OpenAlex (open-access copies only).
+
+Never returns a shadow-library URL: that is the `scihub` strategy’s
+business, which the `default` chain runs last and `open_access` never runs.
 
 * **Parameters:**
-  **email** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Email for the Unpaywall API (optional; skipped if empty).
+  **email** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Contact email for the Unpaywall API (default `$UNPAYWALL_EMAIL`;
+  Unpaywall is skipped without one, and OpenAlex is still asked).
 * **Return type:**
   [`UrlResolver`](#citeget.resolve.UrlResolver)
 
@@ -161,7 +165,7 @@ Retrieve a registered strategy by name.
 * **Return type:**
   [`AcquisitionStrategy`](#citeget.resolve.AcquisitionStrategy)
 
-### citeget.resolve.libgen_strategy(, topics=('articles', 'books'), timeout=30000)
+### citeget.resolve.libgen_strategy(`*`, topics=('articles', 'books'), timeout=30000)
 
 Wrap the existing libgen search+download as an [`AcquisitionStrategy`](#citeget.resolve.AcquisitionStrategy).
 
@@ -214,7 +218,7 @@ Register a named acquisition strategy.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### citeget.resolve.resolve_and_download(resolver, , downloader=None)
+### citeget.resolve.resolve_and_download(resolver, `*`, downloader=None)
 
 Create a strategy that resolves URLs then tries to download each.
 
@@ -225,7 +229,7 @@ Create a strategy that resolves URLs then tries to download each.
 * **Return type:**
   [`AcquisitionStrategy`](#citeget.resolve.AcquisitionStrategy)
 
-### citeget.resolve.resolve_reference(ref, filepath, , strategy=None)
+### citeget.resolve.resolve_reference(ref, filepath, `*`, strategy=None)
 
 Resolve and download a single reference.
 
@@ -255,7 +259,7 @@ Query the Semantic Scholar API for open-access PDF links.
 * **Return type:**
   [`UrlResolver`](#citeget.resolve.UrlResolver)
 
-### citeget.resolve.url_rewriter(, rules=None)
+### citeget.resolve.url_rewriter(`*`, rules=None)
 
 Create a resolver that rewrites known repository URLs to direct PDFs.
 
@@ -265,7 +269,7 @@ Create a resolver that rewrites known repository URLs to direct PDFs.
 * **Return type:**
   [`UrlResolver`](#citeget.resolve.UrlResolver)
 
-### citeget.resolve.with_logging(strategy, , name='', log_entries=None)
+### citeget.resolve.with_logging(strategy, `*`, name='', log_entries=None)
 
 Wrap a strategy to append a log entry on each call.
 

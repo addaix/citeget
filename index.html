@@ -369,7 +369,7 @@
 </section>
 <section id="acquisition-strategy">
 <h2>Acquisition strategy<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#acquisition-strategy" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#acquisition-strategy'">¶</a></h2>
-<p>Which commands can touch which sources: <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">fetch</span></code> only reads the URLs you give it. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">acquire</span></code> runs the chain below by default; <code class="docutils literal notranslate"><span class="pre">--strategy</span> <span class="pre">open_access</span></code> (Python: <code class="docutils literal notranslate"><span class="pre">acquire_reference(...,</span> <span class="pre">strategy="open_access")</span></code>) restricts it to the reference’s own URL, Unpaywall, arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">download</span></code> and <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get-book</span></code> search libgen only and have no open-access mode.</p>
+<p>Which commands can touch which sources: <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">fetch</span></code> only reads the URLs you give it. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">acquire</span></code> runs the chain below by default; <code class="docutils literal notranslate"><span class="pre">--strategy</span> <span class="pre">open_access</span></code> (Python: <code class="docutils literal notranslate"><span class="pre">acquire_reference(...,</span> <span class="pre">strategy="open_access")</span></code>) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in <code class="docutils literal notranslate"><span class="pre">$UNPAYWALL_EMAIL</span></code> (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">download</span></code> and <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get-book</span></code> search libgen only and have no open-access mode.</p>
 <p>For each reference, <code class="docutils literal notranslate"><span class="pre">citeget</span></code> tries these sources in order:</p>
 <ol class="arabic simple">
 <li><p><strong>Direct URL</strong> — if the reference includes an arxiv, OpenReview, or other direct link, download the PDF.</p></li>
@@ -462,7 +462,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-14 11:15 UTC from <a href="https://github.com/addaix/citeget/commit/aef2f45c3bef3ecbc5f7f90af7e6c1afeae3e13d">aef2f45</a> (main) · citeget 0.2.36 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-16 16:02 UTC from <a href="https://github.com/addaix/citeget/commit/776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050">776e8bf</a> (main) · citeget 0.2.37 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -499,7 +499,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=2bde2e42"></script>
+<script src="_static/documentation_options.js?v=8fa6aa5b"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

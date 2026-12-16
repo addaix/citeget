@@ -99,7 +99,7 @@ Try *extractors* in order, return the first non-empty result.
 * **Return type:**
   [`Extractor`](#citeget.extract.Extractor)
 
-### citeget.extract.extract_references(text, , extractor=None)
+### citeget.extract.extract_references(text, `*`, extractor=None)
 
 Extract references from document text.
 
@@ -140,7 +140,7 @@ Load extractors from a JSON file and register them.
 * **Returns:**
   Names of the extractors that were loaded and registered.
 
-### citeget.extract.markdown_link_extractor(, context_chars=200)
+### citeget.extract.markdown_link_extractor(`*`, context_chars=200)
 
 Create an extractor that treats every `[name](url)` as a reference.
 
@@ -169,7 +169,7 @@ Fields from earlier extractors take priority; later ones fill blanks.
 * **Return type:**
   [`Extractor`](#citeget.extract.Extractor)
 
-### citeget.extract.plain_lines_extractor(, max_line_chars=300)
+### citeget.extract.plain_lines_extractor(`*`, max_line_chars=300)
 
 Create an extractor that reads each line as one short citation.
 
@@ -181,7 +181,7 @@ are skipped. Numbers are assigned in order.
 * **Return type:**
   [`Extractor`](#citeget.extract.Extractor)
 
-### citeget.extract.regex_extractor(, section_patterns=('(?mi)^#{1,3}\\\\s\*(references|bibliography|works\\\\s+cited|literature)\\\\s\*$',), entry_pattern='^\\\\s\*\\\\[(\\\\d+)\\\\.?\\\\]', stop_pattern='(?m)^#{1,3}\\\\s+\\\\S', whole_document_fallback=True)
+### citeget.extract.regex_extractor(`*`, section_patterns=('(?mi)^#{1,3}\\\\s\*(references|bibliography|works\\\\s+cited|literature)\\\\s\*$',), entry_pattern='^\\\\s\*\\\\[(\\\\d+)\\\\.?\\\\]', stop_pattern='(?m)^#{1,3}\\\\s+\\\\S', whole_document_fallback=True)
 
 Create an extractor from regex patterns.
 
@@ -205,7 +205,7 @@ Register a named extractor.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### citeget.extract.save_extractors(path, , names=None)
+### citeget.extract.save_extractors(path, `*`, names=None)
 
 Save regex-based extractors to a JSON file.
 

@@ -306,7 +306,7 @@ has succeeded. False if there is no such file (or *context* is unguarded).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### citeget.netguard.browser_route_handler(, policy=None, document_timeout=(10, 60), subresource_timeout=(5, 10), blocked_resource_types=frozenset({'csp_report', 'eventsource', 'font', 'image', 'manifest', 'media', 'other', 'ping', 'sub_frame', 'texttrack'}), downloads=None, fetch=None)
+### citeget.netguard.browser_route_handler(`*`, policy=None, document_timeout=(10, 60), subresource_timeout=(5, 10), blocked_resource_types=frozenset({'csp_report', 'eventsource', 'font', 'image', 'manifest', 'media', 'other', 'ping', 'sub_frame', 'texttrack'}), downloads=None, fetch=None)
 
 A `context.route("**/*", ...)` handler that fetches through the guard.
 
@@ -333,7 +333,7 @@ The handler has `.downloads` and `.close()`, which closes the session.
 * **Return type:**
   [`NetPolicy`](#citeget.netguard.NetPolicy)
 
-### citeget.netguard.check_navigation(url, , policy=None)
+### citeget.netguard.check_navigation(url, `*`, policy=None)
 
 Vet a URL before `page.goto`: refuses `file:`, `data:`, internal IPs.
 
@@ -347,7 +347,7 @@ citeget.netguard.UnsafeURLError: Refused data:text/html,<p>hi</p>: scheme 'data'
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### citeget.netguard.check_url(url, , policy=None)
+### citeget.netguard.check_url(url, `*`, policy=None)
 
 Check the parts of *url* that can be judged without DNS; return it.
 
@@ -387,11 +387,11 @@ A non-negative integer from environment variable *var*, else *default*.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### citeget.netguard.get(url, , policy=None, \*\*kwargs)
+### citeget.netguard.get(url, `*`, policy=None, \*\*kwargs)
 
 `requests.get` with the destination guard (see [`request()`](#citeget.netguard.request)).
 
-### citeget.netguard.guard_browser_context(context, , policy=None, \*\*handler_kwargs)
+### citeget.netguard.guard_browser_context(context, `*`, policy=None, \*\*handler_kwargs)
 
 Route all of a Playwright `BrowserContext`’s traffic through the guard.
 
@@ -400,7 +400,7 @@ The context should come from a browser launched with
 (see [`launch_guarded_chromium()`](#citeget.netguard.launch_guarded_chromium)); this installs the request route, the
 WebSocket block and the page init script. Returns *context*.
 
-### citeget.netguard.guarded_session(, policy=None)
+### citeget.netguard.guarded_session(`*`, policy=None)
 
 A `requests.Session` that enforces *policy* on every connection and hop.
 
@@ -428,20 +428,20 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### citeget.netguard.launch_guarded_chromium(playwright, , headless=True, policy=None, \*\*context_kwargs)
+### citeget.netguard.launch_guarded_chromium(playwright, `*`, headless=True, policy=None, \*\*context_kwargs)
 
 Launch Chromium with no network of its own and return `(browser, context)`.
 
 Every request the context makes is fetched through the guard.
 
-### citeget.netguard.remove_stale_spools(, max_age=21600)
+### citeget.netguard.remove_stale_spools(`*`, max_age=21600)
 
 Delete spooled downloads older than *max_age* seconds.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### citeget.netguard.request(method, url, , policy=None, session=None, \*\*kwargs)
+### citeget.netguard.request(method, url, `*`, policy=None, session=None, \*\*kwargs)
 
 `requests.request` with the destination guard. Same arguments and return.
 
@@ -461,7 +461,7 @@ a host resolves to is refused, or `proxies=` is given;
 time ceiling, or if `.text` / `.json()` is asked of a body over the text
 ceiling.
 
-### citeget.netguard.resolve_public(host, port, , policy=None)
+### citeget.netguard.resolve_public(host, port, `*`, policy=None)
 
 Resolve *host* and return its addresses, refusing if any is not public.
 
@@ -473,7 +473,7 @@ Returns `getaddrinfo` tuples `(family, type, proto, canonname, sockaddr)`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.netguard.response_ceiling(limit, , source="a caller's ceiling")
+### citeget.netguard.response_ceiling(limit, `*`, source="a caller's ceiling")
 
 Cap every response body fetched in this block at *limit* bytes.
 

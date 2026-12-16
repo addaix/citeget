@@ -182,7 +182,7 @@ on non-PDF content” — automatically.</p>
 <td><p>Concatenate URL lists from multiple resolvers (deduped, order-preserving).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#citeget.resolve.doi_resolver" title="citeget.resolve.doi_resolver"><code class="xref py py-obj docutils literal notranslate"><span class="pre">doi_resolver</span></code></a>(*[, email])</p></td>
-<td><p>Resolve via DOI: Crossref lookup → Unpaywall (open access) → Sci-Hub.</p></td>
+<td><p>Resolve via DOI: Crossref lookup → Unpaywall, then OpenAlex (open-access copies only).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#citeget.resolve.get_downloader" title="citeget.resolve.get_downloader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_downloader</span></code></a>(name)</p></td>
 <td><p>Retrieve a registered downloader by name.</p></td>
@@ -306,10 +306,13 @@ extension reflecting the real content format (see module docstring).</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="citeget.resolve.doi_resolver">
 <span class="sig-prename descclassname"><span class="pre">citeget.resolve.</span></span><span class="sig-name descname"><span class="pre">doi_resolver</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">email</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/resolve.html#doi_resolver"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.resolve.doi_resolver" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.resolve.doi_resolver'">¶</a></dt>
-<dd><p>Resolve via DOI: Crossref lookup → Unpaywall (open access) → Sci-Hub.</p>
+<dd><p>Resolve via DOI: Crossref lookup → Unpaywall, then OpenAlex (open-access copies only).</p>
+<p>Never returns a shadow-library URL: that is the <code class="docutils literal notranslate"><span class="pre">scihub</span></code> strategy’s
+business, which the <code class="docutils literal notranslate"><span class="pre">default</span></code> chain runs last and <code class="docutils literal notranslate"><span class="pre">open_access</span></code> never runs.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>email</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – Email for the Unpaywall API (optional; skipped if empty).</p>
+<dd class="field-odd"><p><strong>email</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – Contact email for the Unpaywall API (default <code class="docutils literal notranslate"><span class="pre">$UNPAYWALL_EMAIL</span></code>;
+Unpaywall is skipped without one, and OpenAlex is still asked).</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#citeget.resolve.UrlResolver" title="citeget.resolve.UrlResolver"><code class="xref py py-class docutils literal notranslate"><span class="pre">UrlResolver</span></code></a></span></p>
@@ -561,7 +564,7 @@ strategy name (<code class="docutils literal notranslate"><span class="pre">str<
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=2bde2e42"></script>
+<script src="../_static/documentation_options.js?v=8fa6aa5b"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

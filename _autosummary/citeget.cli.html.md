@@ -19,7 +19,7 @@ Can be used standalone or dispatched via cw.
 | [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                            |
 | [`shelf`](#citeget.cli.shelf)(\*[, open, open_max, site, path])           | Show the saved reading list (links found with `find`); --open opens the newest. |
 
-### citeget.cli.acquire(reference_file, , work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
+### citeget.cli.acquire(reference_file, `*`, work_dir='', delay=2.0, max_refs=0, extractor='default', strategy='', preview=False, auto=False)
 
 Acquire PDFs for all references in a document.
 
@@ -39,7 +39,7 @@ then acquires PDFs via direct URL, libgen, arxiv, and sci-hub.
   * **preview** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Show extracted references and ask for confirmation.
   * **auto** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Skip confirmation even in preview mode.
 
-### citeget.cli.check_mirrors(, mirrors='', query='design of everyday things')
+### citeget.cli.check_mirrors(`*`, mirrors='', query='design of everyday things')
 
 Probe the configured libgen mirrors and report which are healthy.
 
@@ -52,7 +52,7 @@ CITEGET_LIBGEN_MIRRORS value for the ones that work.
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated mirrors to probe (defaults to the configured list).
   * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Search terms to probe with (should be something with results).
 
-### citeget.cli.download(query, , topic='books', download_dir='.', max_downloads=5, delay=2.0, no_distinct=False, base_url='', mirrors='')
+### citeget.cli.download(query, `*`, topic='books', download_dir='.', max_downloads=5, delay=2.0, no_distinct=False, base_url='', mirrors='')
 
 Search libgen and download top results.
 
@@ -71,7 +71,7 @@ edition once per format. To acquire one copy of a specific book, use
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
 
-### citeget.cli.fetch(source, , output_dir='~/Downloads', prefer='md', timeout=30, skip_existing=True, manifest='', content='main', content_extractor='readability-lite', include_links=True, retries=2)
+### citeget.cli.fetch(source, `*`, output_dir='~/Downloads', prefer='md', timeout=30, skip_existing=True, manifest='', content='main', content_extractor='readability-lite', include_links=True, retries=2)
 
 Fetch URLs and save them as Markdown (default), PDF, or original.
 
@@ -96,7 +96,7 @@ automatically.
   * **retries** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Extra attempts on connection resets, 429 and 5xx (default 2;
     0 for one attempt). A server’s Retry-After is honoured, up to 60s.
 
-### citeget.cli.find(query, , site='', limit=10, backend='', no_save=False, open=False, open_max=5, shelf='')
+### citeget.cli.find(query, `*`, site='', limit=10, backend='', no_save=False, open=False, open_max=5, shelf='')
 
 Find pages on Scribd/Everand (or any site) by search API; keep the links.
 
@@ -114,7 +114,7 @@ opens them in your own browser so you download by hand with your own account.
   * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
   * **shelf** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
 
-### citeget.cli.get_book(title, , authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
+### citeget.cli.get_book(title, `*`, authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
 
 Acquire one copy of a specific book, ranked against title and author.
 
@@ -144,7 +144,7 @@ CLI dispatcher. Returns the exit code.
 turns it into a process status: the console script does `sys.exit(main())`
 and `citeget/__main__.py` does `raise SystemExit(main())`.
 
-### citeget.cli.number(draft, registry, , output='')
+### citeget.cli.number(draft, registry, `*`, output='')
 
 Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.
 
@@ -154,7 +154,7 @@ Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.
     key -> {title, url, note} or [title, url, note].
   * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where to write the result (default: print to stdout).
 
-### citeget.cli.search(query, , topic='books', results_per_page=100, base_url='', mirrors='')
+### citeget.cli.search(query, `*`, topic='books', results_per_page=100, base_url='', mirrors='')
 
 Search libgen and print results as a numbered table.
 
@@ -165,7 +165,7 @@ Search libgen and print results as a numbered table.
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
 
-### citeget.cli.shelf(, open=False, open_max=5, site='', path='')
+### citeget.cli.shelf(`*`, open=False, open_max=5, site='', path='')
 
 Show the saved reading list (links found with `find`); –open opens the newest.
 

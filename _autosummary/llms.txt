@@ -2,7 +2,6 @@
 
 > Find, acquire, and manage academic references — for AI agents and humans.
 
-
 ## Pages in this subsection
 
 - [citeget](citeget.html.md): citeget — Find, acquire, and manage academic references.

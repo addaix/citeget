@@ -56,7 +56,7 @@ Distinct from an empty result set: this means every candidate mirror
 failed to connect (down, moved, or blocked by local DNS/network), so the
 caller gets an actionable message instead of a raw Playwright stack trace.
 
-### citeget.core.check_mirrors(, mirrors=None, query='design of everyday things', topic='books', timeout=45000, table_timeout=20000, headless=True, verbose=False)
+### citeget.core.check_mirrors(`*`, mirrors=None, query='design of everyday things', topic='books', timeout=45000, table_timeout=20000, headless=True, verbose=False)
 
 Probe each configured mirror and report which ones are healthy.
 
@@ -79,7 +79,7 @@ mirror list needs updating”, and gives you the working list to pass to
   One dict per mirror with keys `mirror`, `ok`, `results`,
   `elapsed_ms` and `error`, in the order probed.
 
-### citeget.core.download_best(results, , title, authors=None, download_dir='.', max_candidates=5, page=None, timeout=60000, delay=1.0, headless=True, try_mirrors=True, verbose=False, validate=True, policy=None, \*\*rank_kwargs)
+### citeget.core.download_best(results, `*`, title, authors=None, download_dir='.', max_candidates=5, page=None, timeout=60000, delay=1.0, headless=True, try_mirrors=True, verbose=False, validate=True, policy=None, \*\*rank_kwargs)
 
 Download the best match for a specific title, falling through on failure.
 
@@ -115,7 +115,7 @@ of a work turns out to be an excerpt, its EPUB often is not.
 * **Returns:**
   Path to the downloaded file, or None if no candidate produced one.
 
-### citeget.core.download_one(result, , download_dir='.', page=None, timeout=60000, delay=1.0, try_mirrors=True, verbose=False, validate=True, policy=None)
+### citeget.core.download_one(result, `*`, download_dir='.', page=None, timeout=60000, delay=1.0, try_mirrors=True, verbose=False, validate=True, policy=None)
 
 Download a single result. Returns the saved file path, or None on failure.
 
@@ -150,7 +150,7 @@ Otherwise, creates a new browser session (slower but standalone).
 * **Returns:**
   Path to the downloaded file, or None if download failed.
 
-### citeget.core.download_results(results, , download_dir='.', max_downloads=0, delay=2.0, headless=True, timeout=60000, verbose=True, distinct=True, validate=True, policy=None)
+### citeget.core.download_results(results, `*`, download_dir='.', max_downloads=0, delay=2.0, headless=True, timeout=60000, verbose=True, distinct=True, validate=True, policy=None)
 
 Download multiple results. Returns list of (result, filepath) tuples.
 
@@ -172,7 +172,7 @@ Download multiple results. Returns list of (result, filepath) tuples.
 * **Returns:**
   List of (result_dict, filepath_or_None) tuples.
 
-### citeget.core.get_book(title, , authors=None, download_dir='.', query=None, topic='books', max_candidates=5, results_per_page=50, search_attempts=2, headless=True, timeout=45000, delay=1.0, verbose=True, validate=True, policy=None, base_url=None, mirrors=None, \*\*rank_kwargs)
+### citeget.core.get_book(title, `*`, authors=None, download_dir='.', query=None, topic='books', max_candidates=5, results_per_page=50, search_attempts=2, headless=True, timeout=45000, delay=1.0, verbose=True, validate=True, policy=None, base_url=None, mirrors=None, \*\*rank_kwargs)
 
 Acquire one copy of a specific book. The “get me *this* book” entry point.
 
@@ -219,7 +219,7 @@ path = get_book("Crossing the Chasm", authors="Geoffrey A. Moore",
 * **Raises:**
   [**MirrorUnreachableError**](#citeget.core.MirrorUnreachableError) – if no candidate mirror could be reached.
 
-### citeget.core.search(query, , topic='books', topics=None, results_per_page=100, headless=True, timeout=45000, table_timeout=20000, attempts_per_mirror=2, retry_backoff=2.0, no_table_confirmations=2, base_url=None, mirrors=None)
+### citeget.core.search(query, `*`, topic='books', topics=None, results_per_page=100, headless=True, timeout=45000, table_timeout=20000, attempts_per_mirror=2, retry_backoff=2.0, no_table_confirmations=2, base_url=None, mirrors=None)
 
 Search a libgen mirror and return a list of result dicts.
 
@@ -265,7 +265,7 @@ before `[]` is returned.
 * **Raises:**
   [**MirrorUnreachableError**](#citeget.core.MirrorUnreachableError) – if no candidate mirror could be reached.
 
-### citeget.core.search_and_download(query, , topic='books', download_dir='.', max_downloads=5, results_per_page=100, delay=2.0, headless=True, timeout=30000, verbose=True, distinct=True, validate=True, policy=None, base_url=None, mirrors=None)
+### citeget.core.search_and_download(query, `*`, topic='books', download_dir='.', max_downloads=5, results_per_page=100, delay=2.0, headless=True, timeout=30000, verbose=True, distinct=True, validate=True, policy=None, base_url=None, mirrors=None)
 
 Search libgen and download matching results in one shot.
 

@@ -97,7 +97,7 @@ Names of the backends whose environment variables are all set.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### citeget.sitefind.find_on_site(query, , sites=('scribd.com', 'everand.com'), limit=10, backend=None)
+### citeget.sitefind.find_on_site(query, `*`, sites=('scribd.com', 'everand.com'), limit=10, backend=None)
 
 Search for *query* on *sites* and return the hits that really are on them.
 
@@ -126,7 +126,7 @@ makes the list unreadable.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### citeget.sitefind.open_in_browser(urls, , sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
+### citeget.sitefind.open_in_browser(urls, `*`, sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
 
 Open up to *max_tabs* of *urls* in the user’s default browser; return those opened.
 
@@ -136,7 +136,7 @@ browser and session; citeget does nothing further with it.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### citeget.sitefind.save_hits(hits, , query='', shelf=None)
+### citeget.sitefind.save_hits(hits, `*`, query='', shelf=None)
 
 Append *hits* not already on the shelf; return the ones added.
 

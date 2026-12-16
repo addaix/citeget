@@ -137,7 +137,7 @@ Bytes from a libgen size string such as `'2 MB'`; 0 if unparseable.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### citeget.rank.rank_results(results, , title, authors=None, \*\*kwargs)
+### citeget.rank.rank_results(results, `*`, title, authors=None, \*\*kwargs)
 
 Return `results` as [`ScoredResult`](#citeget.rank.ScoredResult) objects, best match first.
 

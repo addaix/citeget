@@ -73,7 +73,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A parsed academic reference.
 
-### citeget.acquire_references.acquire_all_references(references, download_dir, , work_dir=None, log_file=None, strategy=None, libgen_topics=('articles', 'books'), delay=2.0, verbose=True, convert_to_pdf=False, fetch_fallback=True, concurrency_key='auto', max_concurrent_jobs=None, max_job_bytes=None)
+### citeget.acquire_references.acquire_all_references(references, download_dir, `*`, work_dir=None, log_file=None, strategy=None, libgen_topics=('articles', 'books'), delay=2.0, verbose=True, convert_to_pdf=False, fetch_fallback=True, concurrency_key='auto', max_concurrent_jobs=None, max_job_bytes=None)
 
 Acquire files for a list of references.
 
@@ -137,7 +137,7 @@ non-PDF is never renamed to `.pdf`.
   (successes, failures, log_entries) where successes and failures
   are lists of AcquisitionResult.
 
-### citeget.acquire_references.acquire_reference(ref, download_dir, , log_entries, strategy=None, libgen_topics=('articles', 'books'), timeout=30000, verbose=False, convert_to_pdf=False, fetch_fallback=True)
+### citeget.acquire_references.acquire_reference(ref, download_dir, `*`, log_entries, strategy=None, libgen_topics=('articles', 'books'), timeout=30000, verbose=False, convert_to_pdf=False, fetch_fallback=True)
 
 Try to acquire a single reference.
 

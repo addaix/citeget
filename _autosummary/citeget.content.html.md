@@ -231,7 +231,7 @@ with the article’s headline when the block left it behind.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### citeget.content.page_title(html, , url='')
+### citeget.content.page_title(html, `*`, url='')
 
 The page’s own title: `og:title`, `<title>`, else the first `<h1>`
 that is not a site logo.
@@ -258,7 +258,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### citeget.content.strip_site_name(title, , site_names=(), article_titles=(), url='')
+### citeget.content.strip_site_name(title, `*`, site_names=(), article_titles=(), url='')
 
 The article’s part of a `Title – Site` (or `Site – Title`) title.
 

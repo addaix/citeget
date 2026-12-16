@@ -338,7 +338,7 @@ Return self when valid, else raise [`InvalidDownloadError`](#citeget.InvalidDown
 * **Return type:**
   [`ValidationResult`](citeget.validate.html.md#citeget.validate.ValidationResult)
 
-### citeget.acquire_all_references(references, download_dir, , work_dir=None, log_file=None, strategy=None, libgen_topics=('articles', 'books'), delay=2.0, verbose=True, convert_to_pdf=False, fetch_fallback=True, concurrency_key='auto', max_concurrent_jobs=None, max_job_bytes=None)
+### citeget.acquire_all_references(references, download_dir, `*`, work_dir=None, log_file=None, strategy=None, libgen_topics=('articles', 'books'), delay=2.0, verbose=True, convert_to_pdf=False, fetch_fallback=True, concurrency_key='auto', max_concurrent_jobs=None, max_job_bytes=None)
 
 Acquire files for a list of references.
 
@@ -402,7 +402,7 @@ non-PDF is never renamed to `.pdf`.
   (successes, failures, log_entries) where successes and failures
   are lists of AcquisitionResult.
 
-### citeget.acquire_reference(ref, download_dir, , log_entries, strategy=None, libgen_topics=('articles', 'books'), timeout=30000, verbose=False, convert_to_pdf=False, fetch_fallback=True)
+### citeget.acquire_reference(ref, download_dir, `*`, log_entries, strategy=None, libgen_topics=('articles', 'books'), timeout=30000, verbose=False, convert_to_pdf=False, fetch_fallback=True)
 
 Try to acquire a single reference.
 
@@ -506,7 +506,7 @@ Check which references already have downloaded files.
   (to_acquire, already_have) — two lists of Reference objects.
   `already_have` is a list of (Reference, filepath) tuples.
 
-### citeget.check_mirrors(, mirrors=None, query='design of everyday things', topic='books', timeout=45000, table_timeout=20000, headless=True, verbose=False)
+### citeget.check_mirrors(`*`, mirrors=None, query='design of everyday things', topic='books', timeout=45000, table_timeout=20000, headless=True, verbose=False)
 
 Probe each configured mirror and report which ones are healthy.
 
@@ -540,7 +540,7 @@ returns the same kind it was given.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.download_best(results, , title, authors=None, download_dir='.', max_candidates=5, page=None, timeout=60000, delay=1.0, headless=True, try_mirrors=True, verbose=False, validate=True, policy=None, \*\*rank_kwargs)
+### citeget.download_best(results, `*`, title, authors=None, download_dir='.', max_candidates=5, page=None, timeout=60000, delay=1.0, headless=True, try_mirrors=True, verbose=False, validate=True, policy=None, \*\*rank_kwargs)
 
 Download the best match for a specific title, falling through on failure.
 
@@ -576,7 +576,7 @@ of a work turns out to be an excerpt, its EPUB often is not.
 * **Returns:**
   Path to the downloaded file, or None if no candidate produced one.
 
-### citeget.download_one(result, , download_dir='.', page=None, timeout=60000, delay=1.0, try_mirrors=True, verbose=False, validate=True, policy=None)
+### citeget.download_one(result, `*`, download_dir='.', page=None, timeout=60000, delay=1.0, try_mirrors=True, verbose=False, validate=True, policy=None)
 
 Download a single result. Returns the saved file path, or None on failure.
 
@@ -611,7 +611,7 @@ Otherwise, creates a new browser session (slower but standalone).
 * **Returns:**
   Path to the downloaded file, or None if download failed.
 
-### citeget.download_results(results, , download_dir='.', max_downloads=0, delay=2.0, headless=True, timeout=60000, verbose=True, distinct=True, validate=True, policy=None)
+### citeget.download_results(results, `*`, download_dir='.', max_downloads=0, delay=2.0, headless=True, timeout=60000, verbose=True, distinct=True, validate=True, policy=None)
 
 Download multiple results. Returns list of (result, filepath) tuples.
 
@@ -633,7 +633,7 @@ Download multiple results. Returns list of (result, filepath) tuples.
 * **Returns:**
   List of (result_dict, filepath_or_None) tuples.
 
-### citeget.extract_references(text, , extractor=None)
+### citeget.extract_references(text, `*`, extractor=None)
 
 Extract references from document text.
 
@@ -662,7 +662,7 @@ Recognized forms (each URL deduped, first match wins):
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`UrlEntry`](#citeget.UrlEntry)]
 
-### citeget.fetch(source, , output_dir='~/Downloads', prefer='md', timeout=30, skip_existing=True, on_result=None, content='main', content_extractor='readability-lite', include_links=True, retries=2, retry_backoff=1.0)
+### citeget.fetch(source, `*`, output_dir='~/Downloads', prefer='md', timeout=30, skip_existing=True, on_result=None, content='main', content_extractor='readability-lite', include_links=True, retries=2, retry_backoff=1.0)
 
 Fetch one or many URLs from a flexible *source*.
 
@@ -686,7 +686,7 @@ Fetch one or many URLs from a flexible *source*.
 * **Returns:**
   A list of [`FetchResult`](#citeget.FetchResult), one per unique URL.
 
-### citeget.fetch_one(source, , output_dir, prefer='md', timeout=30, skip_existing=True, content='main', content_extractor='readability-lite', include_links=True, retries=2, retry_backoff=1.0, \_claims=None)
+### citeget.fetch_one(source, `*`, output_dir, prefer='md', timeout=30, skip_existing=True, content='main', content_extractor='readability-lite', include_links=True, retries=2, retry_backoff=1.0, \_claims=None)
 
 Fetch a single URL and save it under *output_dir*.
 
@@ -725,7 +725,7 @@ first `<h1>`): it names the file and fills `FetchResult.title`.
 * **Returns:**
   A [`FetchResult`](#citeget.FetchResult) describing what happened.
 
-### citeget.find_on_site(query, , sites=('scribd.com', 'everand.com'), limit=10, backend=None)
+### citeget.find_on_site(query, `*`, sites=('scribd.com', 'everand.com'), limit=10, backend=None)
 
 Search for *query* on *sites* and return the hits that really are on them.
 
@@ -745,7 +745,7 @@ Returns list of (query_string, description) tuples.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.get_book(title, , authors=None, download_dir='.', query=None, topic='books', max_candidates=5, results_per_page=50, search_attempts=2, headless=True, timeout=45000, delay=1.0, verbose=True, validate=True, policy=None, base_url=None, mirrors=None, \*\*rank_kwargs)
+### citeget.get_book(title, `*`, authors=None, download_dir='.', query=None, topic='books', max_candidates=5, results_per_page=50, search_attempts=2, headless=True, timeout=45000, delay=1.0, verbose=True, validate=True, policy=None, base_url=None, mirrors=None, \*\*rank_kwargs)
 
 Acquire one copy of a specific book. The “get me *this* book” entry point.
 
@@ -792,7 +792,7 @@ path = get_book("Crossing the Chasm", authors="Geoffrey A. Moore",
 * **Raises:**
   [**MirrorUnreachableError**](#citeget.MirrorUnreachableError) – if no candidate mirror could be reached.
 
-### citeget.html_to_markdown(html, , source_url='', content='full', content_extractor='readability-lite', include_links=True, \*\*markdownify_options)
+### citeget.html_to_markdown(html, `*`, source_url='', content='full', content_extractor='readability-lite', include_links=True, \*\*markdownify_options)
 
 Convert *html* to clean Markdown.
 
@@ -835,7 +835,7 @@ Whitespace inside fenced code blocks is content, and is preserved:
 True
 ```
 
-### citeget.html_to_pdf(url, , html='', policy=None)
+### citeget.html_to_pdf(url, `*`, html='', policy=None)
 
 Render *url* to PDF bytes via pdfkit/wkhtmltopdf.
 
@@ -867,7 +867,7 @@ Strategy (first non-empty wins):
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### citeget.job_slot(key, , max_concurrent=None, lock_dir=None)
+### citeget.job_slot(key, `*`, max_concurrent=None, lock_dir=None)
 
 Hold one of *key*’s concurrency slots for the duration of the block.
 
@@ -945,7 +945,7 @@ The merged Markdown only; keyword arguments as [`merge_keyed_report()`](#citeget
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### citeget.merge_keyed_report(parts, , head=None, tail=None, cite_pattern='\\\\{ref:([^}]+)\\\\}', missing_entry='MISSING {key}')
+### citeget.merge_keyed_report(parts, `*`, head=None, tail=None, cite_pattern='\\\\{ref:([^}]+)\\\\}', missing_entry='MISSING {key}')
 
 Merge *parts* (Markdown strings); see the module docstring.
 
@@ -960,7 +960,7 @@ Merge *parts* (Markdown strings); see the module docstring.
 * **Return type:**
   [`MergedDocument`](#citeget.MergedDocument)
 
-### citeget.open_in_browser(urls, , sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
+### citeget.open_in_browser(urls, `*`, sites=('scribd.com', 'everand.com'), max_tabs=5, opener=None)
 
 Open up to *max_tabs* of *urls* in the user’s default browser; return those opened.
 
@@ -990,7 +990,7 @@ Expects lines starting with [N] as reference entries.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.rank_results(results, , title, authors=None, \*\*kwargs)
+### citeget.rank_results(results, `*`, title, authors=None, \*\*kwargs)
 
 Return `results` as [`ScoredResult`](#citeget.ScoredResult) objects, best match first.
 
@@ -1000,7 +1000,7 @@ Return `results` as [`ScoredResult`](#citeget.ScoredResult) objects, best match 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.regex_extractor(, section_patterns=('(?mi)^#{1,3}\\\\s\*(references|bibliography|works\\\\s+cited|literature)\\\\s\*$',), entry_pattern='^\\\\s\*\\\\[(\\\\d+)\\\\.?\\\\]', stop_pattern='(?m)^#{1,3}\\\\s+\\\\S', whole_document_fallback=True)
+### citeget.regex_extractor(`*`, section_patterns=('(?mi)^#{1,3}\\\\s\*(references|bibliography|works\\\\s+cited|literature)\\\\s\*$',), entry_pattern='^\\\\s\*\\\\[(\\\\d+)\\\\.?\\\\]', stop_pattern='(?m)^#{1,3}\\\\s+\\\\S', whole_document_fallback=True)
 
 Create an extractor from regex patterns.
 
@@ -1045,7 +1045,7 @@ Register a named acquisition strategy.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### citeget.resolve_and_download(resolver, , downloader=None)
+### citeget.resolve_and_download(resolver, `*`, downloader=None)
 
 Create a strategy that resolves URLs then tries to download each.
 
@@ -1056,7 +1056,7 @@ Create a strategy that resolves URLs then tries to download each.
 * **Return type:**
   [`AcquisitionStrategy`](citeget.resolve.html.md#citeget.resolve.AcquisitionStrategy)
 
-### citeget.resolve_reference(ref, filepath, , strategy=None)
+### citeget.resolve_reference(ref, filepath, `*`, strategy=None)
 
 Resolve and download a single reference.
 
@@ -1093,7 +1093,7 @@ Rules:
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If inputs are insufficient or invalid.
   * [**FileNotFoundError**](https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError) – If a specified parent directory doesn’t exist.
 
-### citeget.save_hits(hits, , query='', shelf=None)
+### citeget.save_hits(hits, `*`, query='', shelf=None)
 
 Append *hits* not already on the shelf; return the ones added.
 
@@ -1121,7 +1121,7 @@ Score one `search()` result against a requested title and author.
 * **Return type:**
   [`ScoredResult`](citeget.rank.html.md#citeget.rank.ScoredResult)
 
-### citeget.search(query, , topic='books', topics=None, results_per_page=100, headless=True, timeout=45000, table_timeout=20000, attempts_per_mirror=2, retry_backoff=2.0, no_table_confirmations=2, base_url=None, mirrors=None)
+### citeget.search(query, `*`, topic='books', topics=None, results_per_page=100, headless=True, timeout=45000, table_timeout=20000, attempts_per_mirror=2, retry_backoff=2.0, no_table_confirmations=2, base_url=None, mirrors=None)
 
 Search a libgen mirror and return a list of result dicts.
 
@@ -1167,7 +1167,7 @@ before `[]` is returned.
 * **Raises:**
   [**MirrorUnreachableError**](#citeget.MirrorUnreachableError) – if no candidate mirror could be reached.
 
-### citeget.search_and_download(query, , topic='books', download_dir='.', max_downloads=5, results_per_page=100, delay=2.0, headless=True, timeout=30000, verbose=True, distinct=True, validate=True, policy=None, base_url=None, mirrors=None)
+### citeget.search_and_download(query, `*`, topic='books', download_dir='.', max_downloads=5, results_per_page=100, delay=2.0, headless=True, timeout=30000, verbose=True, distinct=True, validate=True, policy=None, base_url=None, mirrors=None)
 
 Search libgen and download matching results in one shot.
 
@@ -1219,7 +1219,7 @@ Surnames of every author in *authors*, in order, casing preserved.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### citeget.url_rewriter(, rules=None)
+### citeget.url_rewriter(`*`, rules=None)
 
 Create a resolver that rewrites known repository URLs to direct PDFs.
 
@@ -1229,7 +1229,7 @@ Create a resolver that rewrites known repository URLs to direct PDFs.
 * **Return type:**
   [`UrlResolver`](citeget.resolve.html.md#citeget.resolve.UrlResolver)
 
-### citeget.validate_bytes(body, , extension=None, expected_bytes=None, policy=ValidationPolicy(min_bytes=10000, min_pdf_bytes=50000, require_magic=True, reject_html=True, truncation_ratio=0.5, min_pages=0, min_epub_markup_bytes=0))
+### citeget.validate_bytes(body, `*`, extension=None, expected_bytes=None, policy=ValidationPolicy(min_bytes=10000, min_pdf_bytes=50000, require_magic=True, reject_html=True, truncation_ratio=0.5, min_pages=0, min_epub_markup_bytes=0))
 
 Validate an in-memory response body without writing it to disk.
 
@@ -1249,7 +1249,7 @@ Validate an in-memory response body without writing it to disk.
 False
 ```
 
-### citeget.validate_download(path, , extension=None, expected_bytes=None, policy=ValidationPolicy(min_bytes=10000, min_pdf_bytes=50000, require_magic=True, reject_html=True, truncation_ratio=0.5, min_pages=0, min_epub_markup_bytes=0))
+### citeget.validate_download(path, `*`, extension=None, expected_bytes=None, policy=ValidationPolicy(min_bytes=10000, min_pdf_bytes=50000, require_magic=True, reject_html=True, truncation_ratio=0.5, min_pages=0, min_epub_markup_bytes=0))
 
 Validate a file on disk. Extension defaults to the file’s own suffix.
 
