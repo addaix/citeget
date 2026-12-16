@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-16 16:02 UTC** from commit <a href="https://github.com/addaix/citeget/commit/776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050"><code>776e8bf</code></a> on branch <code>main</code>, for **citeget 0.2.37** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-16 16:04 UTC** from commit <a href="https://github.com/addaix/citeget/commit/1c2bae8f35de60d3698089dacdacd1a12907153c"><code>1c2bae8</code></a> on branch <code>main</code>, for **citeget 0.2.38** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/citeget/commit/776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050"><code>776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050</code></a> |
+| Commit | <a href="https://github.com/addaix/citeget/commit/1c2bae8f35de60d3698089dacdacd1a12907153c"><code>1c2bae8f35de60d3698089dacdacd1a12907153c</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | none |
+| Tags at this commit | <code>0.2.38</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/addaix/citeget</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/citeget</code> |
-| Run | <a href="https://github.com/addaix/citeget/actions/runs/49840129530">49840129530</a> |
+| Run | <a href="https://github.com/addaix/citeget/actions/runs/49840671145">49840671145</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>95320dd4f1f2bb85134dbf904a2bba9cc0adefed</code> (in the history of the built commit) |
+| Event commit | <code>776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/citeget/0.2.37/">0.2.37</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/citeget/0.2.38/">0.2.38</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050
+git checkout 1c2bae8f35de60d3698089dacdacd1a12907153c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
