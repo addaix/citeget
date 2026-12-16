@@ -182,3 +182,15 @@ def test_open_access_strategy_never_reaches_libgen_or_scihub(monkeypatch, tmp_pa
     ref = Reference(number=1, raw="test", url="")
     assert strategy(ref, tmp_path / "x.pdf") is None
     assert called == ["direct", "doi", "arxiv_search", "semantic_scholar"]
+
+
+def test_doi_resolver_returns_open_copies_only(monkeypatch):
+    """The DOI step is shared by `open_access`, so it must never yield a shadow-library URL."""
+    from citeget import resolve
+
+    monkeypatch.setattr(resolve, "_unpaywall_pdf", lambda doi, email="": "")
+    monkeypatch.setattr(resolve, "_openalex_pdf", lambda doi: "https://repo.example/p.pdf")
+    ref = Reference(number=1, raw="test", doi="10.1000/xyz")
+    assert resolve.doi_resolver()(ref) == ["https://repo.example/p.pdf"]
+    monkeypatch.setattr(resolve, "_openalex_pdf", lambda doi: "")
+    assert resolve.doi_resolver()(ref) == []
