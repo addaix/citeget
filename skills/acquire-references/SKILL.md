@@ -12,6 +12,8 @@ multi-strategy approach: direct URL → arxiv → libgen search (with
 progressively adjusted query specificity) → optional fetch fallback (saves
 the reference URL as Markdown when no PDF is reachable).
 
+**When the brief says legal or open-access sources only** (any work that may be published, client work, "never shadow libraries"): pass `--strategy open_access` (Python: `strategy="open_access"`). It tries the reference's own URL, Unpaywall and OpenAlex by DOI, arXiv and Semantic Scholar, and never contacts libgen, sci-hub or a mirror. Set `UNPAYWALL_EMAIL` to a real address for Unpaywall (it refuses placeholder domains). A miss there is a miss: record it as not open, never fall back.
+
 **For non-academic URL lists** (blog posts, product pages, docs, specs)
 prefer the more general `/fetch-resources` skill — this skill is tuned for
 finding paper PDFs in libgen / arxiv / sci-hub, which won't help for web
