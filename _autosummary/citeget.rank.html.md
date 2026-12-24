@@ -107,6 +107,13 @@ means “five copies of one book”. Title, year and author surnames together
 identify an edition well enough to collapse those rows while keeping
 genuinely different editions apart.
 
+A title in another script than Latin is compared as it is written:
+
+```pycon
+>>> dedupe_key({"title": "Война и мир"}) == dedupe_key({"title": "Анна Каренина"})
+False
+```
+
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
 

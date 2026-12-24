@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T05:22:21Z",
+  "built_at": "2026-12-24T08:50:10Z",
   "package": {
     "name": "citeget",
-    "version": "0.2.39",
+    "version": "0.2.40",
     "display_name": "citeget",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "5f36eaaea101a2a92a45bdc1b5fdc0b49175b87e",
-    "short_commit": "5f36eaa",
+    "commit": "8be99afa52142e50c0fcb2107db6ea694b55d94b",
+    "short_commit": "8be99af",
     "branch": "main",
     "tags": [
-      "0.2.39"
+      "0.2.40"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/citeget",
-    "commit_url": "https://github.com/addaix/citeget/commit/5f36eaaea101a2a92a45bdc1b5fdc0b49175b87e",
+    "commit_url": "https://github.com/addaix/citeget/commit/8be99afa52142e50c0fcb2107db6ea694b55d94b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/citeget",
-    "sha": "65ba03ea8bd41f396ed1611166c0ab88dbf3ad2c",
+    "sha": "f2e044a767ba10f3ec81f39cda02a0fa03408cef",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51516769492",
-    "run_url": "https://github.com/addaix/citeget/actions/runs/51516769492",
+    "run_id": "51548866598",
+    "run_url": "https://github.com/addaix/citeget/actions/runs/51548866598",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.39",
+    "latest": "0.2.40",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 5f36eaaea101a2a92a45bdc1b5fdc0b49175b87e\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 8be99afa52142e50c0fcb2107db6ea694b55d94b\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

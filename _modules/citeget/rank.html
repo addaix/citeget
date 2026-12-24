@@ -214,299 +214,334 @@
 </span><span id="line-37"><span class="sd">"""</span>
 </span><span id="line-38">
 </span><span id="line-39"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span id="line-40"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-</span><span id="line-41"><span class="kn">from</span><span class="w"> </span><span class="nn">difflib</span><span class="w"> </span><span class="kn">import</span> <span class="n">SequenceMatcher</span>
-</span><span id="line-42"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
-</span><span id="line-43">
-</span><span id="line-44"><span class="kn">from</span><span class="w"> </span><span class="nn">citeget.names</span><span class="w"> </span><span class="kn">import</span> <span class="n">candidate_surnames</span><span class="p">,</span> <span class="n">normalize_name</span>
-</span><span id="line-45">
-</span><span id="line-46"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-47">    <span class="s2">"ScoreWeights"</span><span class="p">,</span>
-</span><span id="line-48">    <span class="s2">"SizeBounds"</span><span class="p">,</span>
-</span><span id="line-49">    <span class="s2">"ScoredResult"</span><span class="p">,</span>
-</span><span id="line-50">    <span class="s2">"DEFAULT_WEIGHTS"</span><span class="p">,</span>
-</span><span id="line-51">    <span class="s2">"DEFAULT_SIZE_BOUNDS"</span><span class="p">,</span>
-</span><span id="line-52">    <span class="s2">"DEFAULT_FORMAT_PREFERENCE"</span><span class="p">,</span>
-</span><span id="line-53">    <span class="s2">"DEFAULT_DECOY_PATTERN"</span><span class="p">,</span>
-</span><span id="line-54">    <span class="s2">"TITLE_STOPWORDS"</span><span class="p">,</span>
-</span><span id="line-55">    <span class="s2">"score_result"</span><span class="p">,</span>
-</span><span id="line-56">    <span class="s2">"rank_results"</span><span class="p">,</span>
-</span><span id="line-57">    <span class="s2">"dedupe_results"</span><span class="p">,</span>
-</span><span id="line-58">    <span class="s2">"dedupe_key"</span><span class="p">,</span>
-</span><span id="line-59">    <span class="s2">"parse_size"</span><span class="p">,</span>
-</span><span id="line-60">    <span class="s2">"candidate_surnames"</span><span class="p">,</span>
-</span><span id="line-61"><span class="p">]</span>
-</span><span id="line-62">
-</span><span id="line-63"><span class="c1"># Words carrying no discriminating power in a title match.</span>
-</span><span id="line-64"><span class="n">TITLE_STOPWORDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span id="line-65">    <span class="s2">"a an and as at be by for how in is it me my not of on or the to with"</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-</span><span id="line-66"><span class="p">)</span>
-</span><span id="line-67">
-</span><span id="line-68"><span class="c1"># Preferred file formats, best first. Callers with different needs (e.g. an</span>
-</span><span id="line-69"><span class="c1"># e-reader workflow preferring epub) pass their own ordering.</span>
-</span><span id="line-70"><span class="n">DEFAULT_FORMAT_PREFERENCE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"epub"</span><span class="p">,</span> <span class="s2">"azw3"</span><span class="p">,</span> <span class="s2">"mobi"</span><span class="p">,</span> <span class="s2">"azw"</span><span class="p">,</span> <span class="s2">"djvu"</span><span class="p">,</span> <span class="s2">"fb2"</span><span class="p">,</span> <span class="s2">"txt"</span><span class="p">)</span>
-</span><span id="line-71">
-</span><span id="line-72"><span class="c1"># Derivative works and download-spam listings that match a title well but are</span>
-</span><span id="line-73"><span class="c1"># not the book. Matched case-insensitively against the result title.</span>
-</span><span id="line-74"><span class="n">DEFAULT_DECOY_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span id="line-75">    <span class="sa">r</span><span class="s2">"\b("</span>
-</span><span id="line-76">    <span class="sa">r</span><span class="s2">"summary|summaries|workbook|study guide|sparknotes|cliffs?notes|"</span>
-</span><span id="line-77">    <span class="sa">r</span><span class="s2">"key takeaways|conversation starters|review and analysis|analysis of|"</span>
-</span><span id="line-78">    <span class="sa">r</span><span class="s2">"insights (?:on|from)|companion to|instaread|blinkist|"</span>
-</span><span id="line-79">    <span class="sa">r</span><span class="s2">"downloaden|gratis|free download|telecharger|descargar"</span>
-</span><span id="line-80">    <span class="sa">r</span><span class="s2">")\b"</span><span class="p">,</span>
-</span><span id="line-81">    <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">,</span>
-</span><span id="line-82"><span class="p">)</span>
-</span><span id="line-83">
-</span><span id="line-84"><span class="n">_SIZE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([\d.]+)\s*([kKmMgG]?)i?[bB]"</span><span class="p">)</span>
-</span><span id="line-85"><span class="n">_SIZE_UNITS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">""</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"k"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">6</span><span class="p">,</span> <span class="s2">"g"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">9</span><span class="p">}</span>
-</span><span id="line-86">
-</span><span id="line-87"><span class="c1"># How token coverage and sequence similarity combine into the title score.</span>
-</span><span id="line-88"><span class="c1"># Coverage leads because genuine subtitles are extremely common and must not be</span>
-</span><span id="line-89"><span class="c1"># punished as hard as the extra material a summary adds.</span>
-</span><span id="line-90"><span class="n">_COVERAGE_WEIGHT</span> <span class="o">=</span> <span class="mf">0.65</span>
-</span><span id="line-91">
+</span><span id="line-40"><span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
+</span><span id="line-41"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span id="line-42"><span class="kn">from</span><span class="w"> </span><span class="nn">difflib</span><span class="w"> </span><span class="kn">import</span> <span class="n">SequenceMatcher</span>
+</span><span id="line-43"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span id="line-44">
+</span><span id="line-45"><span class="kn">from</span><span class="w"> </span><span class="nn">citeget.names</span><span class="w"> </span><span class="kn">import</span> <span class="n">candidate_surnames</span><span class="p">,</span> <span class="n">normalize_name</span>
+</span><span id="line-46">
+</span><span id="line-47"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-48">    <span class="s2">"ScoreWeights"</span><span class="p">,</span>
+</span><span id="line-49">    <span class="s2">"SizeBounds"</span><span class="p">,</span>
+</span><span id="line-50">    <span class="s2">"ScoredResult"</span><span class="p">,</span>
+</span><span id="line-51">    <span class="s2">"DEFAULT_WEIGHTS"</span><span class="p">,</span>
+</span><span id="line-52">    <span class="s2">"DEFAULT_SIZE_BOUNDS"</span><span class="p">,</span>
+</span><span id="line-53">    <span class="s2">"DEFAULT_FORMAT_PREFERENCE"</span><span class="p">,</span>
+</span><span id="line-54">    <span class="s2">"DEFAULT_DECOY_PATTERN"</span><span class="p">,</span>
+</span><span id="line-55">    <span class="s2">"TITLE_STOPWORDS"</span><span class="p">,</span>
+</span><span id="line-56">    <span class="s2">"score_result"</span><span class="p">,</span>
+</span><span id="line-57">    <span class="s2">"rank_results"</span><span class="p">,</span>
+</span><span id="line-58">    <span class="s2">"dedupe_results"</span><span class="p">,</span>
+</span><span id="line-59">    <span class="s2">"dedupe_key"</span><span class="p">,</span>
+</span><span id="line-60">    <span class="s2">"parse_size"</span><span class="p">,</span>
+</span><span id="line-61">    <span class="s2">"candidate_surnames"</span><span class="p">,</span>
+</span><span id="line-62"><span class="p">]</span>
+</span><span id="line-63">
+</span><span id="line-64"><span class="c1"># Words carrying no discriminating power in a title match.</span>
+</span><span id="line-65"><span class="n">TITLE_STOPWORDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span id="line-66">    <span class="s2">"a an and as at be by for how in is it me my not of on or the to with"</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span id="line-67"><span class="p">)</span>
+</span><span id="line-68">
+</span><span id="line-69"><span class="c1"># Preferred file formats, best first. Callers with different needs (e.g. an</span>
+</span><span id="line-70"><span class="c1"># e-reader workflow preferring epub) pass their own ordering.</span>
+</span><span id="line-71"><span class="n">DEFAULT_FORMAT_PREFERENCE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"epub"</span><span class="p">,</span> <span class="s2">"azw3"</span><span class="p">,</span> <span class="s2">"mobi"</span><span class="p">,</span> <span class="s2">"azw"</span><span class="p">,</span> <span class="s2">"djvu"</span><span class="p">,</span> <span class="s2">"fb2"</span><span class="p">,</span> <span class="s2">"txt"</span><span class="p">)</span>
+</span><span id="line-72">
+</span><span id="line-73"><span class="c1"># Derivative works and download-spam listings that match a title well but are</span>
+</span><span id="line-74"><span class="c1"># not the book. Matched case-insensitively against the result title.</span>
+</span><span id="line-75"><span class="n">DEFAULT_DECOY_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span id="line-76">    <span class="sa">r</span><span class="s2">"\b("</span>
+</span><span id="line-77">    <span class="sa">r</span><span class="s2">"summary|summaries|workbook|study guide|sparknotes|cliffs?notes|"</span>
+</span><span id="line-78">    <span class="sa">r</span><span class="s2">"key takeaways|conversation starters|review and analysis|analysis of|"</span>
+</span><span id="line-79">    <span class="sa">r</span><span class="s2">"insights (?:on|from)|companion to|instaread|blinkist|"</span>
+</span><span id="line-80">    <span class="sa">r</span><span class="s2">"downloaden|gratis|free download|telecharger|descargar"</span>
+</span><span id="line-81">    <span class="sa">r</span><span class="s2">")\b"</span><span class="p">,</span>
+</span><span id="line-82">    <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">,</span>
+</span><span id="line-83"><span class="p">)</span>
+</span><span id="line-84">
+</span><span id="line-85"><span class="n">_SIZE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([\d.]+)\s*([kKmMgG]?)i?[bB]"</span><span class="p">)</span>
+</span><span id="line-86"><span class="n">_SIZE_UNITS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">""</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"k"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">6</span><span class="p">,</span> <span class="s2">"g"</span><span class="p">:</span> <span class="mi">10</span><span class="o">**</span><span class="mi">9</span><span class="p">}</span>
+</span><span id="line-87">
+</span><span id="line-88"><span class="c1"># How token coverage and sequence similarity combine into the title score.</span>
+</span><span id="line-89"><span class="c1"># Coverage leads because genuine subtitles are extremely common and must not be</span>
+</span><span id="line-90"><span class="c1"># punished as hard as the extra material a summary adds.</span>
+</span><span id="line-91"><span class="n">_COVERAGE_WEIGHT</span> <span class="o">=</span> <span class="mf">0.65</span>
 </span><span id="line-92">
+</span><span id="line-93">
 <div class="viewcode-block" id="ScoreWeights">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.ScoreWeights">[docs]</a>
-</span><span id="line-93"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-94"><span class="k">class</span><span class="w"> </span><span class="nc">ScoreWeights</span><span class="p">:</span>
-</span><span id="line-95"><span class="w">    </span><span class="sd">"""Relative contribution of each signal to the total score.</span>
-</span><span id="line-96">
-</span><span id="line-97"><span class="sd">    Title and author dominate: format and language only break ties between</span>
-</span><span id="line-98"><span class="sd">    results that are already plausibly the right book.</span>
-</span><span id="line-99"><span class="sd">    """</span>
-</span><span id="line-100">
-</span><span id="line-101">    <span class="n">title</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span>
-</span><span id="line-102">    <span class="n">author</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span>
-</span><span id="line-103">    <span class="nb">format</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span>
-</span><span id="line-104">    <span class="n">language</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-</span><span id="line-105">    <span class="n">size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span>
-</span><span id="line-106">    <span class="n">decoy_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">6.0</span>
-</span><span id="line-107">    <span class="n">stub_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span></div>
+</span><span id="line-94"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-95"><span class="k">class</span><span class="w"> </span><span class="nc">ScoreWeights</span><span class="p">:</span>
+</span><span id="line-96"><span class="w">    </span><span class="sd">"""Relative contribution of each signal to the total score.</span>
+</span><span id="line-97">
+</span><span id="line-98"><span class="sd">    Title and author dominate: format and language only break ties between</span>
+</span><span id="line-99"><span class="sd">    results that are already plausibly the right book.</span>
+</span><span id="line-100"><span class="sd">    """</span>
+</span><span id="line-101">
+</span><span id="line-102">    <span class="n">title</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span>
+</span><span id="line-103">    <span class="n">author</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span>
+</span><span id="line-104">    <span class="nb">format</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span>
+</span><span id="line-105">    <span class="n">language</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span id="line-106">    <span class="n">size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span>
+</span><span id="line-107">    <span class="n">decoy_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">6.0</span>
+</span><span id="line-108">    <span class="n">stub_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span></div>
 
-</span><span id="line-108">
 </span><span id="line-109">
+</span><span id="line-110">
 <div class="viewcode-block" id="SizeBounds">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.SizeBounds">[docs]</a>
-</span><span id="line-110"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-111"><span class="k">class</span><span class="w"> </span><span class="nc">SizeBounds</span><span class="p">:</span>
-</span><span id="line-112"><span class="w">    </span><span class="sd">"""Plausibility bounds for a real book file.</span>
-</span><span id="line-113">
-</span><span id="line-114"><span class="sd">    ``min_pdf_bytes`` is deliberately far above ``min_bytes``: a landing-page</span>
-</span><span id="line-115"><span class="sd">    "download" stub is typically a valid but nearly empty PDF, whereas a short</span>
-</span><span id="line-116"><span class="sd">    epub of a genuine book can legitimately be ~100 kB.</span>
-</span><span id="line-117"><span class="sd">    """</span>
-</span><span id="line-118">
-</span><span id="line-119">    <span class="n">min_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80_000</span>
-</span><span id="line-120">    <span class="n">min_pdf_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">300_000</span>
-</span><span id="line-121">    <span class="n">implausible_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">120_000_000</span></div>
+</span><span id="line-111"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-112"><span class="k">class</span><span class="w"> </span><span class="nc">SizeBounds</span><span class="p">:</span>
+</span><span id="line-113"><span class="w">    </span><span class="sd">"""Plausibility bounds for a real book file.</span>
+</span><span id="line-114">
+</span><span id="line-115"><span class="sd">    ``min_pdf_bytes`` is deliberately far above ``min_bytes``: a landing-page</span>
+</span><span id="line-116"><span class="sd">    "download" stub is typically a valid but nearly empty PDF, whereas a short</span>
+</span><span id="line-117"><span class="sd">    epub of a genuine book can legitimately be ~100 kB.</span>
+</span><span id="line-118"><span class="sd">    """</span>
+</span><span id="line-119">
+</span><span id="line-120">    <span class="n">min_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">80_000</span>
+</span><span id="line-121">    <span class="n">min_pdf_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">300_000</span>
+</span><span id="line-122">    <span class="n">implausible_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">120_000_000</span></div>
 
-</span><span id="line-122">
 </span><span id="line-123">
-</span><span id="line-124"><span class="n">DEFAULT_WEIGHTS</span> <span class="o">=</span> <span class="n">ScoreWeights</span><span class="p">()</span>
-</span><span id="line-125"><span class="n">DEFAULT_SIZE_BOUNDS</span> <span class="o">=</span> <span class="n">SizeBounds</span><span class="p">()</span>
-</span><span id="line-126">
+</span><span id="line-124">
+</span><span id="line-125"><span class="n">DEFAULT_WEIGHTS</span> <span class="o">=</span> <span class="n">ScoreWeights</span><span class="p">()</span>
+</span><span id="line-126"><span class="n">DEFAULT_SIZE_BOUNDS</span> <span class="o">=</span> <span class="n">SizeBounds</span><span class="p">()</span>
 </span><span id="line-127">
+</span><span id="line-128">
 <div class="viewcode-block" id="ScoredResult">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.ScoredResult">[docs]</a>
-</span><span id="line-128"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-129"><span class="k">class</span><span class="w"> </span><span class="nc">ScoredResult</span><span class="p">:</span>
-</span><span id="line-130"><span class="w">    </span><span class="sd">"""A search result with its score and the signal breakdown behind it."""</span>
-</span><span id="line-131">
-</span><span id="line-132">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span>
-</span><span id="line-133">    <span class="n">score</span><span class="p">:</span> <span class="nb">float</span>
-</span><span id="line-134">    <span class="n">title_match</span><span class="p">:</span> <span class="nb">float</span>
-</span><span id="line-135">    <span class="n">author_match</span><span class="p">:</span> <span class="nb">float</span>
-</span><span id="line-136">    <span class="n">is_decoy</span><span class="p">:</span> <span class="nb">bool</span>
-</span><span id="line-137">    <span class="n">is_stub</span><span class="p">:</span> <span class="nb">bool</span>
-</span><span id="line-138">
-</span><span id="line-139">    <span class="nd">@property</span>
-</span><span id="line-140">    <span class="k">def</span><span class="w"> </span><span class="nf">extension</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-141">        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extension"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-142">
-</span><span id="line-143">    <span class="nd">@property</span>
-</span><span id="line-144">    <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-145">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span></div>
+</span><span id="line-129"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-130"><span class="k">class</span><span class="w"> </span><span class="nc">ScoredResult</span><span class="p">:</span>
+</span><span id="line-131"><span class="w">    </span><span class="sd">"""A search result with its score and the signal breakdown behind it."""</span>
+</span><span id="line-132">
+</span><span id="line-133">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span>
+</span><span id="line-134">    <span class="n">score</span><span class="p">:</span> <span class="nb">float</span>
+</span><span id="line-135">    <span class="n">title_match</span><span class="p">:</span> <span class="nb">float</span>
+</span><span id="line-136">    <span class="n">author_match</span><span class="p">:</span> <span class="nb">float</span>
+</span><span id="line-137">    <span class="n">is_decoy</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span id="line-138">    <span class="n">is_stub</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span id="line-139">
+</span><span id="line-140">    <span class="nd">@property</span>
+</span><span id="line-141">    <span class="k">def</span><span class="w"> </span><span class="nf">extension</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-142">        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extension"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-143">
+</span><span id="line-144">    <span class="nd">@property</span>
+</span><span id="line-145">    <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-146">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span></div>
 
-</span><span id="line-146">
 </span><span id="line-147">
-</span><span id="line-148"><span class="k">def</span><span class="w"> </span><span class="nf">_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">drop_stopwords</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
-</span><span id="line-149"><span class="w">    </span><span class="sd">"""Normalized word set of *text*, optionally minus non-discriminating words."""</span>
-</span><span id="line-150">    <span class="n">words</span> <span class="o">=</span> <span class="p">(</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="n">w</span><span class="p">)</span>
-</span><span id="line-151">    <span class="k">if</span> <span class="n">drop_stopwords</span><span class="p">:</span>
-</span><span id="line-152">        <span class="k">return</span> <span class="p">{</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">w</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TITLE_STOPWORDS</span><span class="p">}</span>
-</span><span id="line-153">    <span class="k">return</span> <span class="nb">set</span><span class="p">(</span><span class="n">words</span><span class="p">)</span>
-</span><span id="line-154">
+</span><span id="line-148">
+</span><span id="line-149"><span class="k">def</span><span class="w"> </span><span class="nf">_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">drop_stopwords</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
+</span><span id="line-150"><span class="w">    </span><span class="sd">"""Normalized word set of *text*, optionally minus non-discriminating words."""</span>
+</span><span id="line-151">    <span class="n">words</span> <span class="o">=</span> <span class="p">(</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="n">w</span><span class="p">)</span>
+</span><span id="line-152">    <span class="k">if</span> <span class="n">drop_stopwords</span><span class="p">:</span>
+</span><span id="line-153">        <span class="k">return</span> <span class="p">{</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">w</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TITLE_STOPWORDS</span><span class="p">}</span>
+</span><span id="line-154">    <span class="k">return</span> <span class="nb">set</span><span class="p">(</span><span class="n">words</span><span class="p">)</span>
 </span><span id="line-155">
+</span><span id="line-156">
 <div class="viewcode-block" id="parse_size">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.parse_size">[docs]</a>
-</span><span id="line-156"><span class="k">def</span><span class="w"> </span><span class="nf">parse_size</span><span class="p">(</span><span class="n">size_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="line-157"><span class="w">    </span><span class="sd">"""Bytes from a libgen size string such as ``'2 MB'``; 0 if unparseable.</span>
-</span><span id="line-158">
-</span><span id="line-159"><span class="sd">    &gt;&gt;&gt; parse_size("2 MB")</span>
-</span><span id="line-160"><span class="sd">    2000000</span>
-</span><span id="line-161"><span class="sd">    &gt;&gt;&gt; parse_size("587 kB")</span>
-</span><span id="line-162"><span class="sd">    587000</span>
-</span><span id="line-163"><span class="sd">    &gt;&gt;&gt; parse_size("")</span>
-</span><span id="line-164"><span class="sd">    0</span>
-</span><span id="line-165"><span class="sd">    """</span>
-</span><span id="line-166">    <span class="n">match</span> <span class="o">=</span> <span class="n">_SIZE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">((</span><span class="n">size_text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span id="line-167">    <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
-</span><span id="line-168">        <span class="k">return</span> <span class="mi">0</span>
-</span><span id="line-169">    <span class="n">value</span><span class="p">,</span> <span class="n">unit</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)),</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-170">    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">_SIZE_UNITS</span><span class="p">[</span><span class="n">unit</span><span class="p">])</span></div>
+</span><span id="line-157"><span class="k">def</span><span class="w"> </span><span class="nf">parse_size</span><span class="p">(</span><span class="n">size_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="line-158"><span class="w">    </span><span class="sd">"""Bytes from a libgen size string such as ``'2 MB'``; 0 if unparseable.</span>
+</span><span id="line-159">
+</span><span id="line-160"><span class="sd">    &gt;&gt;&gt; parse_size("2 MB")</span>
+</span><span id="line-161"><span class="sd">    2000000</span>
+</span><span id="line-162"><span class="sd">    &gt;&gt;&gt; parse_size("587 kB")</span>
+</span><span id="line-163"><span class="sd">    587000</span>
+</span><span id="line-164"><span class="sd">    &gt;&gt;&gt; parse_size("")</span>
+</span><span id="line-165"><span class="sd">    0</span>
+</span><span id="line-166"><span class="sd">    """</span>
+</span><span id="line-167">    <span class="n">match</span> <span class="o">=</span> <span class="n">_SIZE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">((</span><span class="n">size_text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span id="line-168">    <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
+</span><span id="line-169">        <span class="k">return</span> <span class="mi">0</span>
+</span><span id="line-170">    <span class="n">value</span><span class="p">,</span> <span class="n">unit</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)),</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-171">    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">_SIZE_UNITS</span><span class="p">[</span><span class="n">unit</span><span class="p">])</span></div>
 
-</span><span id="line-171">
 </span><span id="line-172">
-</span><span id="line-173"><span class="k">def</span><span class="w"> </span><span class="nf">_title_score</span><span class="p">(</span><span class="n">requested</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">found</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="line-174"><span class="w">    </span><span class="sd">"""Blend token coverage with sequence similarity.</span>
-</span><span id="line-175">
-</span><span id="line-176"><span class="sd">    Coverage alone rewards a result whose title merely contains the request</span>
-</span><span id="line-177"><span class="sd">    (``'Summary of X'`` covers ``'X'`` fully); the similarity ratio penalises</span>
-</span><span id="line-178"><span class="sd">    the extra material.</span>
-</span><span id="line-179"><span class="sd">    """</span>
-</span><span id="line-180">    <span class="n">requested_tokens</span> <span class="o">=</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">requested</span><span class="p">)</span>
-</span><span id="line-181">    <span class="n">coverage</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">requested_tokens</span> <span class="o">&amp;</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">found</span><span class="p">))</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">requested_tokens</span><span class="p">))</span>
-</span><span id="line-182">    <span class="n">similarity</span> <span class="o">=</span> <span class="n">SequenceMatcher</span><span class="p">(</span>
-</span><span id="line-183">        <span class="kc">None</span><span class="p">,</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">requested</span><span class="p">),</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">found</span><span class="p">)</span>
-</span><span id="line-184">    <span class="p">)</span><span class="o">.</span><span class="n">ratio</span><span class="p">()</span>
-</span><span id="line-185">    <span class="k">return</span> <span class="n">_COVERAGE_WEIGHT</span> <span class="o">*</span> <span class="n">coverage</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">_COVERAGE_WEIGHT</span><span class="p">)</span> <span class="o">*</span> <span class="n">similarity</span>
-</span><span id="line-186">
+</span><span id="line-173">
+</span><span id="line-174"><span class="k">def</span><span class="w"> </span><span class="nf">_title_score</span><span class="p">(</span><span class="n">requested</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">found</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-175"><span class="w">    </span><span class="sd">"""Blend token coverage with sequence similarity.</span>
+</span><span id="line-176">
+</span><span id="line-177"><span class="sd">    Coverage alone rewards a result whose title merely contains the request</span>
+</span><span id="line-178"><span class="sd">    (``'Summary of X'`` covers ``'X'`` fully); the similarity ratio penalises</span>
+</span><span id="line-179"><span class="sd">    the extra material.</span>
+</span><span id="line-180"><span class="sd">    """</span>
+</span><span id="line-181">    <span class="n">requested_tokens</span> <span class="o">=</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">requested</span><span class="p">)</span>
+</span><span id="line-182">    <span class="n">coverage</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">requested_tokens</span> <span class="o">&amp;</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">found</span><span class="p">))</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">requested_tokens</span><span class="p">))</span>
+</span><span id="line-183">    <span class="n">similarity</span> <span class="o">=</span> <span class="n">SequenceMatcher</span><span class="p">(</span>
+</span><span id="line-184">        <span class="kc">None</span><span class="p">,</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">requested</span><span class="p">),</span> <span class="n">normalize_name</span><span class="p">(</span><span class="n">found</span><span class="p">)</span>
+</span><span id="line-185">    <span class="p">)</span><span class="o">.</span><span class="n">ratio</span><span class="p">()</span>
+</span><span id="line-186">    <span class="k">return</span> <span class="n">_COVERAGE_WEIGHT</span> <span class="o">*</span> <span class="n">coverage</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">_COVERAGE_WEIGHT</span><span class="p">)</span> <span class="o">*</span> <span class="n">similarity</span>
 </span><span id="line-187">
-</span><span id="line-188"><span class="k">def</span><span class="w"> </span><span class="nf">_format_score</span><span class="p">(</span><span class="n">extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">preference</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="line-189"><span class="w">    </span><span class="sd">"""Score in ``(0, 1]`` by position in *preference*; 0 for unlisted formats."""</span>
-</span><span id="line-190">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-191">        <span class="k">return</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="nb">list</span><span class="p">(</span><span class="n">preference</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">extension</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">preference</span><span class="p">))</span>
-</span><span id="line-192">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span id="line-193">        <span class="k">return</span> <span class="mf">0.0</span>
-</span><span id="line-194">
+</span><span id="line-188">
+</span><span id="line-189"><span class="k">def</span><span class="w"> </span><span class="nf">_format_score</span><span class="p">(</span><span class="n">extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">preference</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-190"><span class="w">    </span><span class="sd">"""Score in ``(0, 1]`` by position in *preference*; 0 for unlisted formats."""</span>
+</span><span id="line-191">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-192">        <span class="k">return</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="nb">list</span><span class="p">(</span><span class="n">preference</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">extension</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">preference</span><span class="p">))</span>
+</span><span id="line-193">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span id="line-194">        <span class="k">return</span> <span class="mf">0.0</span>
 </span><span id="line-195">
+</span><span id="line-196">
 <div class="viewcode-block" id="score_result">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.score_result">[docs]</a>
-</span><span id="line-196"><span class="k">def</span><span class="w"> </span><span class="nf">score_result</span><span class="p">(</span>
-</span><span id="line-197">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span id="line-198">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-199">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-200">    <span class="n">authors</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-201">    <span class="n">format_preference</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">=</span> <span class="n">DEFAULT_FORMAT_PREFERENCE</span><span class="p">,</span>
-</span><span id="line-202">    <span class="n">language</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"english"</span><span class="p">,</span>
-</span><span id="line-203">    <span class="n">weights</span><span class="p">:</span> <span class="n">ScoreWeights</span> <span class="o">=</span> <span class="n">DEFAULT_WEIGHTS</span><span class="p">,</span>
-</span><span id="line-204">    <span class="n">size_bounds</span><span class="p">:</span> <span class="n">SizeBounds</span> <span class="o">=</span> <span class="n">DEFAULT_SIZE_BOUNDS</span><span class="p">,</span>
-</span><span id="line-205">    <span class="n">decoy_pattern</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span> <span class="o">=</span> <span class="n">DEFAULT_DECOY_PATTERN</span><span class="p">,</span>
-</span><span id="line-206"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScoredResult</span><span class="p">:</span>
-</span><span id="line-207"><span class="w">    </span><span class="sd">"""Score one ``search()`` result against a requested title and author.</span>
-</span><span id="line-208">
-</span><span id="line-209"><span class="sd">    Args:</span>
-</span><span id="line-210"><span class="sd">        result: A result dict from :func:`citeget.search`.</span>
-</span><span id="line-211"><span class="sd">        title: The title actually wanted.</span>
-</span><span id="line-212"><span class="sd">        authors: The author(s) wanted, in any of the orderings</span>
-</span><span id="line-213"><span class="sd">            :mod:`citeget.names` understands. None skips author scoring.</span>
-</span><span id="line-214"><span class="sd">        format_preference: File formats, best first.</span>
-</span><span id="line-215"><span class="sd">        language: Preferred language; a result with no language set is treated</span>
-</span><span id="line-216"><span class="sd">            as neutral rather than penalised, since libgen often omits it.</span>
-</span><span id="line-217"><span class="sd">        weights: Per-signal weights.</span>
-</span><span id="line-218"><span class="sd">        size_bounds: What counts as a plausible file size.</span>
-</span><span id="line-219"><span class="sd">        decoy_pattern: Title pattern marking derivative or spam listings.</span>
-</span><span id="line-220"><span class="sd">    """</span>
-</span><span id="line-221">    <span class="n">extension</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extension"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-222">    <span class="n">size</span> <span class="o">=</span> <span class="n">parse_size</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"size"</span><span class="p">))</span>
-</span><span id="line-223">
-</span><span id="line-224">    <span class="n">title_match</span> <span class="o">=</span> <span class="n">_title_score</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
-</span><span id="line-225">
-</span><span id="line-226">    <span class="k">if</span> <span class="n">authors</span><span class="p">:</span>
-</span><span id="line-227">        <span class="n">wanted</span> <span class="o">=</span> <span class="n">candidate_surnames</span><span class="p">(</span><span class="n">authors</span><span class="p">)</span>
-</span><span id="line-228">        <span class="n">present</span> <span class="o">=</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authors"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="n">drop_stopwords</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="line-229">        <span class="n">author_match</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">wanted</span> <span class="o">&amp;</span> <span class="n">present</span> <span class="k">else</span> <span class="mf">0.0</span>
-</span><span id="line-230">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-231">        <span class="n">author_match</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span id="line-232">
-</span><span id="line-233">    <span class="n">result_language</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"language"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-234">    <span class="c1"># An unset language is common and should not be penalised.</span>
-</span><span id="line-235">    <span class="n">language_match</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-236">        <span class="mf">1.0</span>
-</span><span id="line-237">        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">language</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">result_language</span> <span class="ow">or</span> <span class="n">language</span> <span class="ow">in</span> <span class="n">result_language</span><span class="p">)</span>
-</span><span id="line-238">        <span class="k">else</span> <span class="mf">0.0</span>
-</span><span id="line-239">    <span class="p">)</span>
-</span><span id="line-240">
-</span><span id="line-241">    <span class="n">is_stub</span> <span class="o">=</span> <span class="n">extension</span> <span class="o">==</span> <span class="s2">"pdf"</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">min_pdf_bytes</span>
-</span><span id="line-242">    <span class="k">if</span> <span class="n">size</span> <span class="ow">and</span> <span class="p">(</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">min_bytes</span> <span class="ow">or</span> <span class="n">is_stub</span><span class="p">):</span>
-</span><span id="line-243">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span id="line-244">    <span class="k">elif</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">implausible_bytes</span><span class="p">:</span>
-</span><span id="line-245">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">0.3</span>
-</span><span id="line-246">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-247">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">1.0</span>
-</span><span id="line-248">
-</span><span id="line-249">    <span class="n">is_decoy</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">decoy_pattern</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)))</span>
-</span><span id="line-250">
-</span><span id="line-251">    <span class="n">total</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-252">        <span class="n">weights</span><span class="o">.</span><span class="n">title</span> <span class="o">*</span> <span class="n">title_match</span>
-</span><span id="line-253">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">author</span> <span class="o">*</span> <span class="n">author_match</span>
-</span><span id="line-254">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">format</span> <span class="o">*</span> <span class="n">_format_score</span><span class="p">(</span><span class="n">extension</span><span class="p">,</span> <span class="n">format_preference</span><span class="p">)</span>
-</span><span id="line-255">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">language</span> <span class="o">*</span> <span class="n">language_match</span>
-</span><span id="line-256">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">size_score</span>
-</span><span id="line-257">        <span class="o">-</span> <span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">decoy_penalty</span> <span class="k">if</span> <span class="n">is_decoy</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-258">        <span class="o">-</span> <span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">stub_penalty</span> <span class="k">if</span> <span class="n">is_stub</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-259">    <span class="p">)</span>
-</span><span id="line-260">    <span class="k">return</span> <span class="n">ScoredResult</span><span class="p">(</span>
-</span><span id="line-261">        <span class="n">result</span><span class="o">=</span><span class="n">result</span><span class="p">,</span>
-</span><span id="line-262">        <span class="n">score</span><span class="o">=</span><span class="n">total</span><span class="p">,</span>
-</span><span id="line-263">        <span class="n">title_match</span><span class="o">=</span><span class="n">title_match</span><span class="p">,</span>
-</span><span id="line-264">        <span class="n">author_match</span><span class="o">=</span><span class="n">author_match</span><span class="p">,</span>
-</span><span id="line-265">        <span class="n">is_decoy</span><span class="o">=</span><span class="n">is_decoy</span><span class="p">,</span>
-</span><span id="line-266">        <span class="n">is_stub</span><span class="o">=</span><span class="n">is_stub</span><span class="p">,</span>
-</span><span id="line-267">    <span class="p">)</span></div>
+</span><span id="line-197"><span class="k">def</span><span class="w"> </span><span class="nf">score_result</span><span class="p">(</span>
+</span><span id="line-198">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span id="line-199">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-200">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-201">    <span class="n">authors</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-202">    <span class="n">format_preference</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">=</span> <span class="n">DEFAULT_FORMAT_PREFERENCE</span><span class="p">,</span>
+</span><span id="line-203">    <span class="n">language</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"english"</span><span class="p">,</span>
+</span><span id="line-204">    <span class="n">weights</span><span class="p">:</span> <span class="n">ScoreWeights</span> <span class="o">=</span> <span class="n">DEFAULT_WEIGHTS</span><span class="p">,</span>
+</span><span id="line-205">    <span class="n">size_bounds</span><span class="p">:</span> <span class="n">SizeBounds</span> <span class="o">=</span> <span class="n">DEFAULT_SIZE_BOUNDS</span><span class="p">,</span>
+</span><span id="line-206">    <span class="n">decoy_pattern</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span> <span class="o">=</span> <span class="n">DEFAULT_DECOY_PATTERN</span><span class="p">,</span>
+</span><span id="line-207"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScoredResult</span><span class="p">:</span>
+</span><span id="line-208"><span class="w">    </span><span class="sd">"""Score one ``search()`` result against a requested title and author.</span>
+</span><span id="line-209">
+</span><span id="line-210"><span class="sd">    Args:</span>
+</span><span id="line-211"><span class="sd">        result: A result dict from :func:`citeget.search`.</span>
+</span><span id="line-212"><span class="sd">        title: The title actually wanted.</span>
+</span><span id="line-213"><span class="sd">        authors: The author(s) wanted, in any of the orderings</span>
+</span><span id="line-214"><span class="sd">            :mod:`citeget.names` understands. None skips author scoring.</span>
+</span><span id="line-215"><span class="sd">        format_preference: File formats, best first.</span>
+</span><span id="line-216"><span class="sd">        language: Preferred language; a result with no language set is treated</span>
+</span><span id="line-217"><span class="sd">            as neutral rather than penalised, since libgen often omits it.</span>
+</span><span id="line-218"><span class="sd">        weights: Per-signal weights.</span>
+</span><span id="line-219"><span class="sd">        size_bounds: What counts as a plausible file size.</span>
+</span><span id="line-220"><span class="sd">        decoy_pattern: Title pattern marking derivative or spam listings.</span>
+</span><span id="line-221"><span class="sd">    """</span>
+</span><span id="line-222">    <span class="n">extension</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extension"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-223">    <span class="n">size</span> <span class="o">=</span> <span class="n">parse_size</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"size"</span><span class="p">))</span>
+</span><span id="line-224">
+</span><span id="line-225">    <span class="n">title_match</span> <span class="o">=</span> <span class="n">_title_score</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+</span><span id="line-226">
+</span><span id="line-227">    <span class="k">if</span> <span class="n">authors</span><span class="p">:</span>
+</span><span id="line-228">        <span class="n">wanted</span> <span class="o">=</span> <span class="n">candidate_surnames</span><span class="p">(</span><span class="n">authors</span><span class="p">)</span>
+</span><span id="line-229">        <span class="n">present</span> <span class="o">=</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authors"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="n">drop_stopwords</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="line-230">        <span class="n">author_match</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">wanted</span> <span class="o">&amp;</span> <span class="n">present</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span id="line-231">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-232">        <span class="n">author_match</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span id="line-233">
+</span><span id="line-234">    <span class="n">result_language</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"language"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-235">    <span class="c1"># An unset language is common and should not be penalised.</span>
+</span><span id="line-236">    <span class="n">language_match</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-237">        <span class="mf">1.0</span>
+</span><span id="line-238">        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">language</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">result_language</span> <span class="ow">or</span> <span class="n">language</span> <span class="ow">in</span> <span class="n">result_language</span><span class="p">)</span>
+</span><span id="line-239">        <span class="k">else</span> <span class="mf">0.0</span>
+</span><span id="line-240">    <span class="p">)</span>
+</span><span id="line-241">
+</span><span id="line-242">    <span class="n">is_stub</span> <span class="o">=</span> <span class="n">extension</span> <span class="o">==</span> <span class="s2">"pdf"</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">min_pdf_bytes</span>
+</span><span id="line-243">    <span class="k">if</span> <span class="n">size</span> <span class="ow">and</span> <span class="p">(</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">min_bytes</span> <span class="ow">or</span> <span class="n">is_stub</span><span class="p">):</span>
+</span><span id="line-244">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span id="line-245">    <span class="k">elif</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">size_bounds</span><span class="o">.</span><span class="n">implausible_bytes</span><span class="p">:</span>
+</span><span id="line-246">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">0.3</span>
+</span><span id="line-247">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-248">        <span class="n">size_score</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span id="line-249">
+</span><span id="line-250">    <span class="n">is_decoy</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">decoy_pattern</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)))</span>
+</span><span id="line-251">
+</span><span id="line-252">    <span class="n">total</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-253">        <span class="n">weights</span><span class="o">.</span><span class="n">title</span> <span class="o">*</span> <span class="n">title_match</span>
+</span><span id="line-254">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">author</span> <span class="o">*</span> <span class="n">author_match</span>
+</span><span id="line-255">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">format</span> <span class="o">*</span> <span class="n">_format_score</span><span class="p">(</span><span class="n">extension</span><span class="p">,</span> <span class="n">format_preference</span><span class="p">)</span>
+</span><span id="line-256">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">language</span> <span class="o">*</span> <span class="n">language_match</span>
+</span><span id="line-257">        <span class="o">+</span> <span class="n">weights</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">size_score</span>
+</span><span id="line-258">        <span class="o">-</span> <span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">decoy_penalty</span> <span class="k">if</span> <span class="n">is_decoy</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-259">        <span class="o">-</span> <span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">stub_penalty</span> <span class="k">if</span> <span class="n">is_stub</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-260">    <span class="p">)</span>
+</span><span id="line-261">    <span class="k">return</span> <span class="n">ScoredResult</span><span class="p">(</span>
+</span><span id="line-262">        <span class="n">result</span><span class="o">=</span><span class="n">result</span><span class="p">,</span>
+</span><span id="line-263">        <span class="n">score</span><span class="o">=</span><span class="n">total</span><span class="p">,</span>
+</span><span id="line-264">        <span class="n">title_match</span><span class="o">=</span><span class="n">title_match</span><span class="p">,</span>
+</span><span id="line-265">        <span class="n">author_match</span><span class="o">=</span><span class="n">author_match</span><span class="p">,</span>
+</span><span id="line-266">        <span class="n">is_decoy</span><span class="o">=</span><span class="n">is_decoy</span><span class="p">,</span>
+</span><span id="line-267">        <span class="n">is_stub</span><span class="o">=</span><span class="n">is_stub</span><span class="p">,</span>
+</span><span id="line-268">    <span class="p">)</span></div>
 
-</span><span id="line-268">
 </span><span id="line-269">
+</span><span id="line-270">
 <div class="viewcode-block" id="rank_results">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.rank_results">[docs]</a>
-</span><span id="line-270"><span class="k">def</span><span class="w"> </span><span class="nf">rank_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">authors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span id="line-271"><span class="w">    </span><span class="sd">"""Return ``results`` as :class:`ScoredResult` objects, best match first.</span>
-</span><span id="line-272">
-</span><span id="line-273"><span class="sd">    ``kwargs`` are forwarded to :func:`score_result` (``format_preference``,</span>
-</span><span id="line-274"><span class="sd">    ``language``, ``weights``, ``size_bounds``, ``decoy_pattern``).</span>
-</span><span id="line-275"><span class="sd">    """</span>
-</span><span id="line-276">    <span class="n">scored</span> <span class="o">=</span> <span class="p">(</span><span class="n">score_result</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">authors</span><span class="o">=</span><span class="n">authors</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">)</span>
-</span><span id="line-277">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">scored</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="o">-</span><span class="n">s</span><span class="o">.</span><span class="n">score</span><span class="p">)</span></div>
+</span><span id="line-271"><span class="k">def</span><span class="w"> </span><span class="nf">rank_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">authors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span id="line-272"><span class="w">    </span><span class="sd">"""Return ``results`` as :class:`ScoredResult` objects, best match first.</span>
+</span><span id="line-273">
+</span><span id="line-274"><span class="sd">    ``kwargs`` are forwarded to :func:`score_result` (``format_preference``,</span>
+</span><span id="line-275"><span class="sd">    ``language``, ``weights``, ``size_bounds``, ``decoy_pattern``).</span>
+</span><span id="line-276"><span class="sd">    """</span>
+</span><span id="line-277">    <span class="n">scored</span> <span class="o">=</span> <span class="p">(</span><span class="n">score_result</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">authors</span><span class="o">=</span><span class="n">authors</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">)</span>
+</span><span id="line-278">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">scored</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="o">-</span><span class="n">s</span><span class="o">.</span><span class="n">score</span><span class="p">)</span></div>
 
-</span><span id="line-278">
 </span><span id="line-279">
+</span><span id="line-280">
 <div class="viewcode-block" id="dedupe_key">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.dedupe_key">[docs]</a>
-</span><span id="line-280"><span class="k">def</span><span class="w"> </span><span class="nf">dedupe_key</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-</span><span id="line-281"><span class="w">    </span><span class="sd">"""Identity of the *work* behind a result, ignoring which format it is in.</span>
-</span><span id="line-282">
-</span><span id="line-283"><span class="sd">    Libgen lists one edition once per format, so ``max_downloads=5`` otherwise</span>
-</span><span id="line-284"><span class="sd">    means "five copies of one book". Title, year and author surnames together</span>
-</span><span id="line-285"><span class="sd">    identify an edition well enough to collapse those rows while keeping</span>
-</span><span id="line-286"><span class="sd">    genuinely different editions apart.</span>
-</span><span id="line-287"><span class="sd">    """</span>
-</span><span id="line-288">    <span class="n">title</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_tokens</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))))</span>
-</span><span id="line-289">    <span class="n">year</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"year"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()[:</span><span class="mi">4</span><span class="p">]</span>
-</span><span id="line-290">    <span class="k">return</span> <span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">year</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">candidate_surnames</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authors"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))))</span></div>
+</span><span id="line-281"><span class="k">def</span><span class="w"> </span><span class="nf">dedupe_key</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span id="line-282"><span class="w">    </span><span class="sd">"""Identity of the *work* behind a result, ignoring which format it is in.</span>
+</span><span id="line-283">
+</span><span id="line-284"><span class="sd">    Libgen lists one edition once per format, so ``max_downloads=5`` otherwise</span>
+</span><span id="line-285"><span class="sd">    means "five copies of one book". Title, year and author surnames together</span>
+</span><span id="line-286"><span class="sd">    identify an edition well enough to collapse those rows while keeping</span>
+</span><span id="line-287"><span class="sd">    genuinely different editions apart.</span>
+</span><span id="line-288">
+</span><span id="line-289"><span class="sd">    A title in another script than Latin is compared as it is written:</span>
+</span><span id="line-290">
+</span><span id="line-291"><span class="sd">    &gt;&gt;&gt; dedupe_key({"title": "Война и мир"}) == dedupe_key({"title": "Анна Каренина"})</span>
+</span><span id="line-292"><span class="sd">    False</span>
+</span><span id="line-293"><span class="sd">    """</span>
+</span><span id="line-294">    <span class="n">title</span><span class="p">,</span> <span class="n">authors</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authors"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span id="line-295">    <span class="n">year</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"year"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()[:</span><span class="mi">4</span><span class="p">]</span>
+</span><span id="line-296">    <span class="n">words</span> <span class="o">=</span> <span class="n">_tokens</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="o">|</span> <span class="p">{</span><span class="n">w</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">_words_as_written</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_latin</span><span class="p">(</span><span class="n">w</span><span class="p">)}</span>
+</span><span id="line-297">    <span class="n">words</span> <span class="o">=</span> <span class="n">words</span> <span class="ow">or</span> <span class="n">_words_as_written</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+</span><span id="line-298">    <span class="n">names</span> <span class="o">=</span> <span class="n">candidate_surnames</span><span class="p">(</span><span class="n">authors</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_words_as_written</span><span class="p">(</span><span class="n">authors</span><span class="p">)</span>
+</span><span id="line-299">    <span class="k">return</span> <span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">words</span><span class="p">)),</span> <span class="n">year</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">names</span><span class="p">))</span></div>
 
-</span><span id="line-291">
-</span><span id="line-292">
+</span><span id="line-300">
+</span><span id="line-301">
+</span><span id="line-302"><span class="k">def</span><span class="w"> </span><span class="nf">_is_latin</span><span class="p">(</span><span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-303"><span class="w">    </span><span class="sd">"""Whether *word* is Latin letters and digits: others are lost in folding to ASCII.</span>
+</span><span id="line-304">
+</span><span id="line-305"><span class="sd">    &gt;&gt;&gt; [_is_latin(word) for word in ("łódź", "2nd", "hawai\u02bbi", "алгебра", "\u0967")]</span>
+</span><span id="line-306"><span class="sd">    [True, True, True, False, False]</span>
+</span><span id="line-307"><span class="sd">    """</span>
+</span><span id="line-308">    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">word</span><span class="p">):</span>
+</span><span id="line-309">        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-310">    <span class="n">letters</span> <span class="o">=</span> <span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">word</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()</span> <span class="ow">and</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">category</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"Lm"</span><span class="p">)</span>
+</span><span id="line-311">    <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="s2">"LATIN"</span> <span class="ow">in</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">letters</span><span class="p">)</span>
+</span><span id="line-312">
+</span><span id="line-313">
+</span><span id="line-314"><span class="k">def</span><span class="w"> </span><span class="nf">_words_as_written</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
+</span><span id="line-315"><span class="w">    </span><span class="sd">"""The words of *text* in any script, or its signs when it has no word.</span>
+</span><span id="line-316">
+</span><span id="line-317"><span class="sd">    &gt;&gt;&gt; sorted(_words_as_written("Война и мир!")), _words_as_written("?!")</span>
+</span><span id="line-318"><span class="sd">    (['война', 'и', 'мир'], {'?!'})</span>
+</span><span id="line-319"><span class="sd">    """</span>
+</span><span id="line-320">    <span class="n">text</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFKC"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+</span><span id="line-321">    <span class="c1"># (marks are vowels in some scripts: they belong to the word)</span>
+</span><span id="line-322">    <span class="n">kept</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-323">        <span class="n">c</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isalnum</span><span class="p">()</span> <span class="ow">or</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">category</span><span class="p">(</span><span class="n">c</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"M"</span> <span class="k">else</span> <span class="s2">" "</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">text</span>
+</span><span id="line-324">    <span class="p">)</span>
+</span><span id="line-325">    <span class="k">return</span> <span class="nb">set</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span id="line-326">
+</span><span id="line-327">
 <div class="viewcode-block" id="dedupe_results">
 <a class="viewcode-back" href="../../_autosummary/citeget.rank.html#citeget.dedupe_results">[docs]</a>
-</span><span id="line-293"><span class="k">def</span><span class="w"> </span><span class="nf">dedupe_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="n">dedupe_key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span id="line-294"><span class="w">    </span><span class="sd">"""Keep only the first result for each distinct work, preserving order.</span>
-</span><span id="line-295">
-</span><span id="line-296"><span class="sd">    Apply after ranking so the surviving copy of each work is the best-scoring</span>
-</span><span id="line-297"><span class="sd">    one. Accepts either plain result dicts or :class:`ScoredResult` objects and</span>
-</span><span id="line-298"><span class="sd">    returns the same kind it was given.</span>
-</span><span id="line-299"><span class="sd">    """</span>
-</span><span id="line-300">    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span id="line-301">    <span class="n">kept</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-302">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
-</span><span id="line-303">        <span class="n">raw</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">result</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">ScoredResult</span><span class="p">)</span> <span class="k">else</span> <span class="n">item</span>
-</span><span id="line-304">        <span class="n">item_key</span> <span class="o">=</span> <span class="n">key</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-</span><span id="line-305">        <span class="k">if</span> <span class="n">item_key</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
-</span><span id="line-306">            <span class="k">continue</span>
-</span><span id="line-307">        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">item_key</span><span class="p">)</span>
-</span><span id="line-308">        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-</span><span id="line-309">    <span class="k">return</span> <span class="n">kept</span></div>
+</span><span id="line-328"><span class="k">def</span><span class="w"> </span><span class="nf">dedupe_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="n">dedupe_key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span id="line-329"><span class="w">    </span><span class="sd">"""Keep only the first result for each distinct work, preserving order.</span>
+</span><span id="line-330">
+</span><span id="line-331"><span class="sd">    Apply after ranking so the surviving copy of each work is the best-scoring</span>
+</span><span id="line-332"><span class="sd">    one. Accepts either plain result dicts or :class:`ScoredResult` objects and</span>
+</span><span id="line-333"><span class="sd">    returns the same kind it was given.</span>
+</span><span id="line-334"><span class="sd">    """</span>
+</span><span id="line-335">    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span id="line-336">    <span class="n">kept</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-337">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+</span><span id="line-338">        <span class="n">raw</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">result</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">ScoredResult</span><span class="p">)</span> <span class="k">else</span> <span class="n">item</span>
+</span><span id="line-339">        <span class="n">item_key</span> <span class="o">=</span> <span class="n">key</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+</span><span id="line-340">        <span class="k">if</span> <span class="n">item_key</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+</span><span id="line-341">            <span class="k">continue</span>
+</span><span id="line-342">        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">item_key</span><span class="p">)</span>
+</span><span id="line-343">        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-344">    <span class="k">return</span> <span class="n">kept</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -521,7 +556,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=c3c48d80"></script>
+    <script src="../../_static/documentation_options.js?v=a1310d0b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
