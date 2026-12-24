@@ -332,6 +332,9 @@ def test_files_put_a_reading_format_first():
         ({"collection": ["gutenberg"], "possible-copyright-status": "Copyrighted"}, "unverified"),
         ({"year": 1890, "possible-copyright-status": "IN_COPYRIGHT - DO NOT COPY"}, "unverified"),
         ({"collection": ["gutenberg"]}, "open"),
+        ({"possible-copyright-status": "The Library of Congress is unaware of any copyright restrictions for this item."}, "open"),
+        ({"possible-copyright-status": "No known copyright restrictions"}, "open"),
+        ({"possible-copyright-status": "Copyright held by the author."}, "unverified"),
     ],
 )
 def test_a_library_item_is_open_only_when_its_record_says_it_is_free(record, access):
@@ -431,3 +434,14 @@ def test_a_preprint_does_not_join_two_published_works():
 def test_a_book_with_a_second_doi_is_one_book():
     rows = [Work("Tides", "Ann Shore", doi=d, kind="book") for d in ("10.1/a", "10.26530/b")]
     assert len(merge_works(rows)) == 1
+
+
+def test_the_work_with_the_isbn_asked_for_comes_first(web, monkeypatch):
+    def source(query, limit):
+        if query.isbn:
+            return [Work("Tides", "", kind="book", isbns=(query.isbn,))]
+        return [Work("Tides", "Al Wing", kind="book", access="open")]
+
+    monkeypatch.setitem(L.SOURCES, "Test", source)
+    first = lookup("9780262033848", sources=["Test"]).works[0]
+    assert first.isbns == ("9780262033848",)

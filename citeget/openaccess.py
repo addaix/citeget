@@ -751,7 +751,9 @@ _FREE_LICENSE = re.compile(
 #: The same for the copyright field, which is free text: whatever else it says
 #: ("In copyright", "Copyrighted"...) does not make an item open.
 _FREE_STATUS = re.compile(
-    r"\s*(?:not[ _-]in[ _-]copyright|public[ _-]domain|no[ _-]known[ _-]copyright)",
+    r"\s*(?:not[ _-]in[ _-]copyright|out of copyright|(?:in the )?public[ _-]domain"
+    r"|no[ _-]known[ _-]copyright"
+    r"|the library of congress is unaware of any (?:possible )?copyright)",
     re.I,
 )
 
@@ -1236,6 +1238,7 @@ def lookup(
     )
     works.sort(
         key=lambda w: (
+            bool(query.isbn) and query.isbn not in w.isbns,
             -round(_match(asked, w), 1),
             bool(asked.year) and w.year[:4] != asked.year,
             ACCESS_ORDER.index(w.access),
