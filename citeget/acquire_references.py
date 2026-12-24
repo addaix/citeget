@@ -176,6 +176,8 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         [1] A. Author, "Title," in *Venue*, year. URL
         A. Author, "Title," Venue, vol. X, pp. Y-Z, year.
     """
+    from citeget.fetch import _cut_at_unopened_bracket
+
     raw = text.strip()
 
     # Extract number if present
@@ -190,7 +192,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     url = ""
     url_match = re.search(r"(https?://\S+)", raw_body)
     if url_match:
-        url = url_match.group(1).rstrip(".")
+        url = _cut_at_unopened_bracket(url_match.group(1)).rstrip(".")
 
     # Extract title — typically in quotes or after author block before comma+venue
     title = ""
@@ -463,9 +465,19 @@ _KNOWN_EXTENSIONS = (
     ".azw",
     ".azw3",
     ".djvu",
+    ".fb2",
+    ".chm",
+    ".doc",
     ".lit",
     ".rar",
     ".zip",
+)
+
+
+#: The markup that may stand before the root element of an XML file.
+_NOT_AN_ELEMENT = re.compile(
+    rb"<!--.*?(?:-->|\Z)|<\?.*?(?:\?>|\Z)|<!DOCTYPE[^\[>]*(?:\[.*?\]\s*)?>",
+    re.DOTALL | re.IGNORECASE,
 )
 
 
@@ -475,6 +487,8 @@ def _detect_real_extension(path: Path) -> Optional[str]:
     Returns ``None`` for HTML/unknown responses (typically error pages served
     by the download mirror, not actual book files).
     """
+    from citeget.validate import detect_format
+
     try:
         with open(path, "rb") as f:
             head = f.read(1024)
@@ -482,30 +496,29 @@ def _detect_real_extension(path: Path) -> Optional[str]:
         return None
     if not head:
         return None
-    if head.startswith(b"%PDF"):
-        return ".pdf"
     if head.startswith(b"PK\x03\x04"):
         # EPUB is a ZIP whose first stored entry is mimetype=application/epub+zip
         if b"application/epub+zip" in head:
             return ".epub"
         return ".zip"
-    if head.startswith(b"Rar!"):
-        return ".rar"
-    if head.startswith(b"CR\x07\x8a") or head.startswith(b"CR!"):
-        return ".djvu"
     if head.startswith(b"ITOL"):
         return ".lit"
-    # MOBI / AZW: PalmDB header — first 32 bytes are DB name, then creator at 60-68.
-    creator = head[60:68]
-    if creator == b"BOOKMOBI":
+    # AZW: PalmDB header — first 32 bytes are DB name, then creator at 60-68.
+    if head[60:68] in (b"BOOKMOBI", b"TEXtREAd"):
         return ".mobi"
-    if creator.startswith(b"TPZ"):
+    if b"TPZ" in (head[:3], head[60:63]):
         return ".azw"
-    # HTML error page
-    lower = head[:64].lstrip().lower()
-    if lower.startswith((b"<!doctype", b"<html", b"<?xml", b"<head")):
-        return None
-    return None
+    # FB2 is XML, as an XHTML error page is: the root element tells them apart.
+    markup = _NOT_AN_ELEMENT.sub(b"", head.removeprefix(b"\xef\xbb\xbf"))
+    if head.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"<"):
+        if b"<!DOCTYPE" in markup.upper():
+            return None  # one that could not be read to its end
+        root = re.search(rb"<(?:[\w.-]+:)?([A-Za-z_][\w.-]*)", markup)
+        return ".fb2" if root and root.group(1) == b"FictionBook" else None
+    found = detect_format(head)
+    if found == "epub":
+        return None  # an empty or split ZIP
+    return f".{found}" if found else None
 
 
 def _try_convert_to_pdf(src: Path, target_pdf: Path) -> Optional[Path]:

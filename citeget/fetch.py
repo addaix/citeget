@@ -83,7 +83,17 @@ PreferFormat = Literal["md", "pdf", "original", "auto"]
 URL_RE = re.compile(
     r'https?://[^\s<>\[\]()"\',;|]+(?:\([^\s<>]*\))*[^\s<>\[\]()"\',;.|]*'
 )
-MD_LINK_RE = re.compile(r"\[([^\]]*)\]\((https?://[^)]+)\)")
+#: What may stand between the url of a link and its closing bracket: a tooltip.
+_END_OF_LINK = r"""(?:\s+(?:"[^")]*"|'[^')]*'))?\s*\)"""
+#: ``[anchor](url)`` or ``[anchor](url "tooltip")``. The url may hold balanced
+#: parentheses; when that does not fit, it is all there is up to the first ``)``.
+MD_LINK_RE = re.compile(
+    r"\[([^\]]*)\]\(\s*("
+    r"https?://(?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+"
+    rf"(?={_END_OF_LINK})"
+    r"|https?://[^)]+(?=\))"
+    rf"){_END_OF_LINK}"
+)
 REF_LINK_RE = re.compile(r"^\[(\d+)\]\s*(.*?)(https?://\S+)", re.MULTILINE)
 
 
@@ -94,6 +104,38 @@ class UrlEntry:
     url: str
     title: Optional[str] = None
     ref: Optional[str] = None
+
+
+#: What may stand between a URL and the end of the text around it.
+_MARKS = re.compile(r"[\])>.,;:!?\"'\u201d\u2019*_|]*")
+
+
+def _cut_at_unopened_bracket(url: str) -> str:
+    """*url* less the brackets of the text around it: those that it does not open.
+
+    One in the middle of a URL is taken as its own.
+
+    >>> _cut_at_unopened_bracket("https://a.example/Tide_(sea)).")
+    'https://a.example/Tide_(sea)'
+    >>> _cut_at_unopened_bracket("https://a.example](https://a.example)")
+    'https://a.example'
+    >>> _cut_at_unopened_bracket("https://a.example/?q=[1,2)&z=1")
+    'https://a.example/?q=[1,2)&z=1'
+    """
+    opened = {")": 0, "]": 0}
+    end_of_marks, at_the_end = 0, False
+    for i, char in enumerate(url):
+        if char in "([":
+            opened[")" if char == "(" else "]"] += 1
+        elif char in opened:
+            if not opened[char]:
+                if i >= end_of_marks:  # (a run of marks is looked at once)
+                    end_of_marks = _MARKS.match(url, i).end()
+                    at_the_end = url[end_of_marks : end_of_marks + 1] in ("", "(", "[")
+                if at_the_end:
+                    return url[:i]
+            opened[char] = max(0, opened[char] - 1)
+    return url
 
 
 def extract_urls_from_text(text: str) -> list[UrlEntry]:
@@ -118,10 +160,8 @@ def extract_urls_from_text(text: str) -> list[UrlEntry]:
     for m in REF_LINK_RE.finditer(text):
         ref_num = m.group(1)
         citation = m.group(2).strip()
-        url = m.group(3).strip().rstrip(".,;:")
-        # If this matched the outer `[anchor](url)` part of a markdown link
-        # (rare: `[N] text [anchor](https://...)`), strip the bracketed tail.
-        url = re.sub(r"\]\(https?://.*$", "", url)
+        # The match may run into the brackets of a markdown link.
+        url = _cut_at_unopened_bracket(m.group(3)).rstrip(".,;:")
         # Skip if this URL was already captured by the markdown-link pass.
         if url and url not in seen:
             seen.add(url)
@@ -129,7 +169,7 @@ def extract_urls_from_text(text: str) -> list[UrlEntry]:
             entries.append(UrlEntry(url=url, title=title, ref=ref_num))
 
     for m in URL_RE.finditer(text):
-        url = m.group(0).rstrip(".,;:")
+        url = _cut_at_unopened_bracket(m.group(0)).rstrip(".,;:")
         if url not in seen:
             seen.add(url)
             entries.append(UrlEntry(url=url))

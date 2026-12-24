@@ -220,6 +220,58 @@ def test_dedupe_returns_the_kind_it_was_given():
     assert dedupe_results(rank_results(rows, title="A Book"))[0].title == "A Book"
 
 
+@pytest.mark.parametrize(
+    "one, other",
+    [
+        ("Война и мир", "Анна Каренина"),
+        ("Алгебра 2", "Геометрия 2"),
+        ("红楼梦", "西游记"),
+        (
+            "\u0930\u093e\u092e",
+            "\u092e\u0940\u0930\u093e",
+        ),  # they differ in vowel signs
+        ("\u0915\u093e\u0932", "\u0915\u0940\u0932"),
+        ("\u0915\u093e\u0932 \u0967", "\u0915\u093e\u0932 \u0968"),  # volumes 1 and 2
+        ("The The", "It"),
+        ("???", "!!!"),
+    ],
+)
+def test_dedupe_tells_titles_in_any_script_apart(one, other):
+    rows = [
+        {"title": title, "year": "1990", "authors": "", "extension": ext}
+        for title in (one, other)
+        for ext in ("pdf", "epub")
+    ]
+    assert [r["title"] for r in dedupe_results(rows)] == [one, other]
+
+
+@pytest.mark.parametrize(
+    "one, other",
+    [
+        ("C\u00e1lculo, 2\u00aa ed.", "Calculo, 2a ed."),
+        ("Hawai\u02bbi", "Hawaii"),
+        ("The \u03b1-helix in proteins", "\u03b1-Helix in Proteins"),
+        ("\u0141\u00f3d\u017a today", "\u0141\u00d3D\u0179 Today"),
+    ],
+)
+def test_dedupe_folds_accents_and_small_words(one, other):
+    rows = [{"title": t, "year": "1990", "authors": "Smith, J."} for t in (one, other)]
+    assert len(dedupe_results(rows)) == 1
+
+
+def test_dedupe_tells_authors_in_any_script_apart():
+    rows = [
+        {"title": "Calculus", "year": "1990", "authors": authors}
+        for authors in ("\u738b\u4f1f", "\u674e\u5f3a")
+    ]
+    assert len(dedupe_results(rows)) == 2
+    rows = [
+        {"title": "Алгебра", "year": "1990", "authors": authors}
+        for authors in ("Иванов, Пётр", "Пётр Иванов", "Сидоров, Олег")
+    ]
+    assert len(dedupe_results(rows)) == 2
+
+
 def test_dedupe_key_is_overridable():
     rows = [_result("A"), _result("B")]
     assert len(dedupe_results(rows, key=lambda r: "same")) == 1

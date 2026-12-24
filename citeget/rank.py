@@ -37,6 +37,7 @@ https://github.com/thorwhalen/citeget/issues/7.
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Callable, Optional, Sequence
@@ -284,10 +285,44 @@ def dedupe_key(result: dict) -> tuple:
     means "five copies of one book". Title, year and author surnames together
     identify an edition well enough to collapse those rows while keeping
     genuinely different editions apart.
+
+    A title in another script than Latin is compared as it is written:
+
+    >>> dedupe_key({"title": "Война и мир"}) == dedupe_key({"title": "Анна Каренина"})
+    False
     """
-    title = " ".join(sorted(_tokens(result.get("title", ""))))
+    title, authors = result.get("title") or "", result.get("authors") or ""
     year = (result.get("year") or "").strip()[:4]
-    return (title, year, frozenset(candidate_surnames(result.get("authors", ""))))
+    words = _tokens(title) | {w for w in _words_as_written(title) if not _is_latin(w)}
+    words = words or _words_as_written(title)
+    names = candidate_surnames(authors) or _words_as_written(authors)
+    return (" ".join(sorted(words)), year, frozenset(names))
+
+
+def _is_latin(word: str) -> bool:
+    """Whether *word* is Latin letters and digits: others are lost in folding to ASCII.
+
+    >>> [_is_latin(word) for word in ("łódź", "2nd", "hawai\u02bbi", "алгебра", "\u0967")]
+    [True, True, True, False, False]
+    """
+    if any(c.isdecimal() and not c.isascii() for c in word):
+        return False
+    letters = (c for c in word if c.isalpha() and unicodedata.category(c) != "Lm")
+    return all("LATIN" in unicodedata.name(c, "") for c in letters)
+
+
+def _words_as_written(text: str) -> set:
+    """The words of *text* in any script, or its signs when it has no word.
+
+    >>> sorted(_words_as_written("Война и мир!")), _words_as_written("?!")
+    (['война', 'и', 'мир'], {'?!'})
+    """
+    text = unicodedata.normalize("NFKC", text).casefold()
+    # (marks are vowels in some scripts: they belong to the word)
+    kept = (
+        c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in text
+    )
+    return set("".join(kept).split()) or set(text.split())
 
 
 def dedupe_results(results, *, key: Callable[[dict], tuple] = dedupe_key) -> list:

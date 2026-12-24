@@ -39,7 +39,7 @@ def _mobi_bytes() -> bytes:
 
 
 def _djvu_bytes() -> bytes:
-    return b"CR\x07\x8a" + b"x" * 2000
+    return b"AT&TFORM\x00\x00\x07\xd0DJVMDIRM" + b"x" * 2000
 
 
 def _html_bytes() -> bytes:
@@ -60,6 +60,26 @@ def _html_bytes() -> bytes:
         (_djvu_bytes(), ".djvu"),
         (b"Rar!\x1a\x07\x00" + b"x" * 100, ".rar"),
         (b"ITOLITLS" + b"x" * 100, ".lit"),
+        (b"ITSF\x03\x00" + b"x" * 100, ".chm"),
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"x" * 100, ".doc"),
+        (b'<?xml version="1.0"?>\n<FictionBook xmlns="x">', ".fb2"),
+        (b'\xef\xbb\xbf<?xml version="1.0"?>\n<FictionBook>', ".fb2"),
+        (b"MyBook" + b"\x00" * 54 + b"TEXtREAd" + b"x" * 100, ".mobi"),
+        (b"TPZ0" + b"x" * 100, ".azw"),
+        (b"\n<FictionBook>", ".fb2"),
+        (b"<?xml version='1.0'?><!-- <html> --><fb:FictionBook>", ".fb2"),
+        (b"<?xml version='1.0'?><html><FictionBook>", None),
+        (b"\xef\xbb\xbf<?xml version='1.0'?><html>", None),
+        (b"<?xml version='1.0'?><?x <FictionBook> ?><html>", None),
+        (b"<?xml version='1.0'?><!-- <FictionBook>", None),
+        (b"<!DOCTYPE html [<!ENTITY a '<FictionBook>'>", None),
+        (b"<name" + b"\x00" * 55 + b"BOOKMOBI" + b"x" * 100, ".mobi"),
+        (b"TPZ" + b"\x00" * 57 + b"BOOKMOBI" + b"x" * 100, ".mobi"),
+        (b"PK\x03\x04" + b"x" * 100, ".zip"),
+        (b'<?xml version="1.0"?>\n<!DOCTYPE html><html>', None),
+        (b'<?xml version="1.0"?><html><body>Error', None),
+        (b"PK\x05\x06" + b"\x00" * 18, None),
+        (b"", None),
         (_html_bytes(), None),
         (b"<html><body>oops</body></html>", None),
         (b"random garbage without a magic", None),
@@ -69,6 +89,15 @@ def test_detect_real_extension(tmp_path: Path, content: bytes, expected):
     p = tmp_path / "sample.pdf"
     p.write_bytes(content)
     assert _detect_real_extension(p) == expected
+
+
+def test_every_kind_of_file_is_found_again(tmp_path: Path):
+    ref = Reference(number=1, raw="", title="Tides")
+    for ext in (".djvu", ".fb2", ".chm", ".doc"):
+        path = tmp_path / (_make_ref_basename(ref) + ext)
+        path.write_bytes(b"x" * 2000)
+        assert check_existing_downloads([ref], tmp_path)[1] == [(ref, str(path))]
+        path.unlink()
 
 
 # ---------------------------------------------------------------------------
