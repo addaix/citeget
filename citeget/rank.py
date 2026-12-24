@@ -300,11 +300,13 @@ def dedupe_key(result: dict) -> tuple:
 
 
 def _is_latin(word: str) -> bool:
-    """Whether all letters of *word* are Latin: others are lost in folding to ASCII.
+    """Whether *word* is Latin letters and digits: others are lost in folding to ASCII.
 
-    >>> [_is_latin(word) for word in ("łódź", "2nd", "hawai\u02bbi", "алгебра")]
-    [True, True, True, False]
+    >>> [_is_latin(word) for word in ("łódź", "2nd", "hawai\u02bbi", "алгебра", "\u0967")]
+    [True, True, True, False, False]
     """
+    if any(c.isdecimal() and not c.isascii() for c in word):
+        return False
     letters = (c for c in word if c.isalpha() and unicodedata.category(c) != "Lm")
     return all("LATIN" in unicodedata.name(c, "") for c in letters)
 

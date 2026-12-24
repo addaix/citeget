@@ -511,6 +511,8 @@ def _detect_real_extension(path: Path) -> Optional[str]:
     # FB2 is XML, as an XHTML error page is: the root element tells them apart.
     markup = _NOT_AN_ELEMENT.sub(b"", head.removeprefix(b"\xef\xbb\xbf"))
     if head.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"<"):
+        if b"<!DOCTYPE" in markup.upper():
+            return None  # one that could not be read to its end
         root = re.search(rb"<(?:[\w.-]+:)?([A-Za-z_][\w.-]*)", markup)
         return ".fb2" if root and root.group(1) == b"FictionBook" else None
     found = detect_format(head)

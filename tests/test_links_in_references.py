@@ -65,6 +65,38 @@ def test_a_link_in_prose_keeps_its_whole_url():
     assert (ref.title, ref.url) == ("Tides", f"{A}_(sea)")
 
 
+@pytest.mark.parametrize(
+    "inside, url",
+    [
+        (f"{A}/long-\nname.pdf", f"{A}/long-\nname.pdf"),
+        (f"{A}/a 'b'.pdf", f"{A}/a 'b'.pdf"),
+        (f"{A}?q=(a OR b", f"{A}?q=(a OR b"),
+        (f"{A}?q=(a OR b)", f"{A}?q=(a OR b"),  # cut, but still listed
+        (f"{A}  'a tooltip' ", A),
+    ],
+)
+def test_no_link_is_lost(inside, url):
+    (ref,) = markdown_link_extractor()(f"See [Tides]({inside}), 2014.")
+    assert (ref.title, ref.url) == ("Tides", url)
+    first = extract_urls_from_text(f"See [Tides]({inside}), 2014.")[0]
+    assert (first.title, first.url) == ("Tides", url)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '[x](https://a "' * 300 + " " * 5_000,
+        "[x](https://a 'b' " * 300 + " " * 5_000,
+        "[x](https://a" + " " * 10_000,
+        "[x](https://a" + " b" * 10_000,
+    ],
+)
+def test_a_hostile_link_takes_no_time(line):
+    start = time.perf_counter()
+    extract_urls_from_text(line)
+    assert time.perf_counter() - start < 5
+
+
 @pytest.mark.parametrize("tail", [")" * 20_000 + "x", "(" * 20_000, "[](" * 7_000])
 def test_a_hostile_line_takes_no_time(tail):
     start = time.perf_counter()

@@ -83,11 +83,16 @@ PreferFormat = Literal["md", "pdf", "original", "auto"]
 URL_RE = re.compile(
     r'https?://[^\s<>\[\]()"\',;|]+(?:\([^\s<>]*\))*[^\s<>\[\]()"\',;.|]*'
 )
-#: ``[anchor](url)`` or ``[anchor](url "title")``; the url may hold balanced parentheses.
+#: What may stand between the url of a link and its closing bracket: a tooltip.
+_END_OF_LINK = r"""(?:\s+(?:"[^")]*"|'[^')]*'))?\s*\)"""
+#: ``[anchor](url)`` or ``[anchor](url "tooltip")``. The url may hold balanced
+#: parentheses; when that does not fit, it is all there is up to the first ``)``.
 MD_LINK_RE = re.compile(
-    r"\[([^\]]*)\]\(\s*"
-    r"(https?://(?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+)"
-    r"(?:\s+[\"'][^)]*)?\s*\)"
+    r"\[([^\]]*)\]\(\s*("
+    r"https?://(?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+"
+    rf"(?={_END_OF_LINK})"
+    r"|https?://[^)]+(?=\))"
+    rf"){_END_OF_LINK}"
 )
 REF_LINK_RE = re.compile(r"^\[(\d+)\]\s*(.*?)(https?://\S+)", re.MULTILINE)
 

@@ -72,6 +72,7 @@ def _html_bytes() -> bytes:
         (b"\xef\xbb\xbf<?xml version='1.0'?><html>", None),
         (b"<?xml version='1.0'?><?x <FictionBook> ?><html>", None),
         (b"<?xml version='1.0'?><!-- <FictionBook>", None),
+        (b"<!DOCTYPE html [<!ENTITY a '<FictionBook>'>", None),
         (b"<name" + b"\x00" * 55 + b"BOOKMOBI" + b"x" * 100, ".mobi"),
         (b"TPZ" + b"\x00" * 57 + b"BOOKMOBI" + b"x" * 100, ".mobi"),
         (b"PK\x03\x04" + b"x" * 100, ".zip"),

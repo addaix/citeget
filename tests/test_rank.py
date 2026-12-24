@@ -231,6 +231,7 @@ def test_dedupe_returns_the_kind_it_was_given():
             "\u092e\u0940\u0930\u093e",
         ),  # they differ in vowel signs
         ("\u0915\u093e\u0932", "\u0915\u0940\u0932"),
+        ("\u0915\u093e\u0932 \u0967", "\u0915\u093e\u0932 \u0968"),  # volumes 1 and 2
         ("The The", "It"),
         ("???", "!!!"),
     ],
