@@ -174,6 +174,31 @@ def test_the_work_itself_still_matches(ref, title):
     assert _match_result_to_ref(_row(title), ref) >= _MATCH_THRESHOLD
 
 
+@pytest.mark.parametrize("cited", ["Tides", "Coast tides"])
+@pytest.mark.parametrize(
+    "rest",
+    [
+        ": A World History",
+        " - How the Sea Shapes Us",
+        ", 2nd Edition",
+        " (Penlight Classics)",
+        ". How the Sea Shapes Us",
+        "：How the Sea Shapes Us",
+        ", Second Edition, Revised and Updated",
+    ],
+)
+def test_a_reference_without_the_subtitle_matches(cited, rest):
+    ref = parse_reference(f"Moreau, L. (2014). {cited}. Harbour Press.")
+    assert not ref.title
+    assert _match_result_to_ref(_row(cited + rest), ref) >= _MATCH_THRESHOLD
+    assert _match_result_to_ref(_row("Winds" + rest), ref) == 0
+
+
+def test_an_authors_name_is_not_the_main_title():
+    ref = parse_reference("Moreau, L. (2014). Tides of the northern coast. Harbour.")
+    assert _match_result_to_ref(_row("Moreau: A Life in Letters"), ref) == 0
+
+
 def test_words_of_an_unread_reference_alone_are_not_enough():
     # a journal's name stands in the text too
     other = _row("Coast Res", authors="Lune, K.", year="1999")

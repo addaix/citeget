@@ -647,6 +647,8 @@ _MATCH_THRESHOLD = 0.4
 # More than this share of the shorter title's words must be in the other one. Of the
 # shorter, because a catalogue may leave a subtitle out, or add a series and an edition.
 _TITLE_OVERLAP = 0.5
+# What sets a subtitle, an edition or a series apart from the main title.
+_SUBTITLE_RE = re.compile(r"[:：;(（]|\s[-–—]\s|[.,]\s")
 # Scripts written without spaces: a run of them is searched for, not compared.
 _UNSPACED_RE = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff]")
 
@@ -691,13 +693,17 @@ def _same_title(ref: Reference, title: str) -> bool:
     """Whether *title* can be that of the work *ref* cites.
 
     A reference whose title could not be read (most unquoted ones) is searched for
-    *title* as a whole, or for one side of its colon: a series, or a subtitle.
+    *title* as a whole, for one side of its colon (a series, or a subtitle), or for what
+    stands before a subtitle, an edition or a parenthesis.
     """
     if ref.title:
         return _is_in(title, ref.title) or _is_in(ref.title, title)
     if not re.search(r"[^\W\d_]", title):  # a number: it may be the year, or a page
         return False
     parts = [part for part in title.split(":") if len(_title_words(part)) > 1]
+    main = _SUBTITLE_RE.split(title, maxsplit=1)[0]
+    if set(re.findall(r"[^\W\d_]+", main.lower())) - set(_title_words(ref.authors)):
+        parts.append(main)  # one word is enough, unless it is an author's name
     return any(_is_in(part, ref.raw) for part in [title, *parts])
 
 
