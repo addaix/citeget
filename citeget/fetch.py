@@ -85,7 +85,9 @@ URL_RE = re.compile(
 )
 #: ``[anchor](url)`` or ``[anchor](url "title")``; the url may hold balanced parentheses.
 MD_LINK_RE = re.compile(
-    r"\[([^\]]*)\]\(\s*(https?://(?:[^\s()]|\([^\s()]*\))+)(?:\s[^)]*)?\)"
+    r"\[([^\]]*)\]\(\s*"
+    r"(https?://(?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+)"
+    r"(?:\s+[\"'][^)]*)?\s*\)"
 )
 REF_LINK_RE = re.compile(r"^\[(\d+)\]\s*(.*?)(https?://\S+)", re.MULTILINE)
 
@@ -100,7 +102,7 @@ class UrlEntry:
 
 
 #: What may stand between a URL and the end of the text around it.
-_END_OF_LINK = re.compile(r"[\])>.,;:!?\"'\u201d\u2019*_|]*(?:$|[(\[])")
+_MARKS = re.compile(r"[\])>.,;:!?\"'\u201d\u2019*_|]*")
 
 
 def _cut_at_unopened_bracket(url: str) -> str:
@@ -116,12 +118,17 @@ def _cut_at_unopened_bracket(url: str) -> str:
     'https://a.example/?q=[1,2)&z=1'
     """
     opened = {")": 0, "]": 0}
+    end_of_marks, at_the_end = 0, False
     for i, char in enumerate(url):
         if char in "([":
             opened[")" if char == "(" else "]"] += 1
         elif char in opened:
-            if not opened[char] and _END_OF_LINK.match(url, i):
-                return url[:i]
+            if not opened[char]:
+                if i >= end_of_marks:  # (a run of marks is looked at once)
+                    end_of_marks = _MARKS.match(url, i).end()
+                    at_the_end = url[end_of_marks : end_of_marks + 1] in ("", "(", "[")
+                if at_the_end:
+                    return url[:i]
             opened[char] = max(0, opened[char] - 1)
     return url
 

@@ -6,7 +6,7 @@
 - **`citeget find` / `citeget shelf`: find pages on Scribd and Everand by search API, keep the links, open them in your own browser.** A query is sent to Tavily (`TAVILY_API_KEY`) or Google Programmable Search (`GOOGLE_API_KEY` + `GOOGLE_SEARCH_ENGINE_ID`) restricted to the site; results are checked to be https URLs on that host, appended to `~/.local/share/citeget/reading_list.jsonl`, and with `--open` opened (at most 5 tabs) in the default browser. citeget never contacts Scribd or Everand: their terms bar automated access and download, so the download stays a manual click in the user's own session. Python: `find_on_site`, `save_hits`, `load_shelf`, `open_in_browser`.
 
 ### Fixed
-- **A reference written as a link is read.** `[1] [Title](https://a.example)`, the form `citeget number` writes, gives its title and URL; the URL had the closing bracket at its end, and `citeget fetch` listed it a second time.
+- **A URL ends where the link around it does.** In `[1] [Title](https://a.example)`, the form `citeget number` writes, the URL had the closing bracket at its end, and `citeget fetch` listed it a second time. URLs with parentheses of their own stay whole.
 - **DjVu, FB2, CHM and DOC downloads are kept.** They were taken for error pages and deleted.
 - **Titles in any script are told apart in search results.** All Cyrillic or Chinese titles of one year counted as one book, and so did a Latin title by several authors whose names are in another script.
 - **Data tables survive the clean-up of a fetched page.** The `| --- | --- |` row under a header of two or more columns is kept, so the table stays a table.

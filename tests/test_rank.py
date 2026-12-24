@@ -248,6 +248,7 @@ def test_dedupe_tells_titles_in_any_script_apart(one, other):
     "one, other",
     [
         ("C\u00e1lculo, 2\u00aa ed.", "Calculo, 2a ed."),
+        ("Hawai\u02bbi", "Hawaii"),
         ("The \u03b1-helix in proteins", "\u03b1-Helix in Proteins"),
         ("\u0141\u00f3d\u017a today", "\u0141\u00d3D\u0179 Today"),
     ],

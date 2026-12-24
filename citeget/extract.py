@@ -360,8 +360,6 @@ def plain_lines_extractor(
             raw = re.sub(r"^\d+[.)]\s+", "", raw)
             if not raw or len(raw) > max_line_chars or raw.startswith("#"):
                 continue
-            if raw.startswith("[") and not re.search(r"[\"'\u201c\u2018]", raw):
-                continue  # a link alone may be a menu, or anything
             ref = parse_reference(raw, len(refs) + 1)
             if not ref.title:
                 head, sep, tail = raw.partition(",")
