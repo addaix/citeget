@@ -148,6 +148,15 @@ from citeget.fetch import (
 from citeget.merge_keyed import merge_keyed, merge_keyed_report, MergedDocument
 from citeget.netguard import NetPolicy, UnsafeURLError
 from citeget.joblimit import JobLimitExceeded, job_slot
+from citeget.openaccess import (
+    FileLink,
+    Found,
+    Work,
+    lookup,
+    register_source,
+    where_else,
+)
+from citeget.delivery import Obtained, ObtainError, obtain
 from citeget.sitefind import (
     Hit,
     SearchBackendError,

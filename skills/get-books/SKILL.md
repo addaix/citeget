@@ -14,6 +14,7 @@ Acquire one copy of each book the user asks for.
 | The user gives you | Use |
 |---|---|
 | A list of book titles, a reading list, "get me these books" | **this skill** |
+| One title, DOI or ISBN to find in open sources (public domain, open access), or "where can I borrow it" | `/open-lookup` |
 | A document with a references section to work through | `/acquire-references` |
 | A list of web URLs (blogs, docs, product pages) | `/fetch-resources` |
 
