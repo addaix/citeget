@@ -293,29 +293,33 @@ def dedupe_key(result: dict) -> tuple:
     """
     title, authors = result.get("title") or "", result.get("authors") or ""
     year = (result.get("year") or "").strip()[:4]
-    words, names = _tokens(title), candidate_surnames(authors)
-    if not words or _has_other_script(title):
-        words = _words_as_written(title)
-        names = names or _words_as_written(authors)
+    words = _tokens(title) | {w for w in _words_as_written(title) if not _is_latin(w)}
+    words = words or _words_as_written(title)
+    names = candidate_surnames(authors) or _words_as_written(authors)
     return (" ".join(sorted(words)), year, frozenset(names))
 
 
-def _has_other_script(text: str) -> bool:
-    """Whether *text* has letters that are not Latin: folding to ASCII loses them.
+def _is_latin(word: str) -> bool:
+    """Whether all letters of *word* are Latin: others are lost in folding to ASCII.
 
-    >>> [_has_other_script(text) for text in ("Łódź, 2nd ed.", "Алгебра 2")]
-    [False, True]
+    >>> [_is_latin(word) for word in ("łódź", "2nd", "алгебра")]
+    [True, True, False]
     """
-    return any(
-        c.isalpha() and not c.isascii() and "LATIN" not in unicodedata.name(c, "")
-        for c in text
-    )
+    return all("LATIN" in unicodedata.name(c, "") for c in word if c.isalpha())
 
 
 def _words_as_written(text: str) -> set:
-    """The words of *text* in any script, or its signs when it has no word."""
+    """The words of *text* in any script, or its signs when it has no word.
+
+    >>> sorted(_words_as_written("Война и мир!")), _words_as_written("?!")
+    (['война', 'и', 'мир'], {'?!'})
+    """
     text = unicodedata.normalize("NFKC", text).casefold()
-    return set(re.findall(r"\w+", text)) or set(text.split())
+    # (marks are vowels in some scripts: they belong to the word)
+    kept = (
+        c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in text
+    )
+    return set("".join(kept).split()) or set(text.split())
 
 
 def dedupe_results(results, *, key: Callable[[dict], tuple] = dedupe_key) -> list:

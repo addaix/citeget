@@ -99,20 +99,30 @@ class UrlEntry:
     ref: Optional[str] = None
 
 
+#: What may stand between a URL and the end of the text around it.
+_END_OF_LINK = re.compile(r"[\])>.,;:!?\"'\u201d\u2019*_|]*(?:$|[(\[])")
+
+
 def _cut_at_unopened_bracket(url: str) -> str:
-    """*url* up to the first bracket that closes nothing in it: that is the text's own.
+    """*url* less the brackets of the text around it: those that it does not open.
+
+    One in the middle of a URL is taken as its own.
 
     >>> _cut_at_unopened_bracket("https://a.example/Tide_(sea)).")
     'https://a.example/Tide_(sea)'
     >>> _cut_at_unopened_bracket("https://a.example](https://a.example)")
     'https://a.example'
+    >>> _cut_at_unopened_bracket("https://a.example/?q=[1,2)&z=1")
+    'https://a.example/?q=[1,2)&z=1'
     """
-    opened = []
+    opened = {")": 0, "]": 0}
     for i, char in enumerate(url):
         if char in "([":
-            opened.append(char)
-        elif char in ")]" and (not opened or opened.pop() != "(["[")]".index(char)]):
-            return url[:i]
+            opened[")" if char == "(" else "]"] += 1
+        elif char in opened:
+            if not opened[char] and _END_OF_LINK.match(url, i):
+                return url[:i]
+            opened[char] = max(0, opened[char] - 1)
     return url
 
 

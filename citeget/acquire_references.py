@@ -169,6 +169,49 @@ _SINGLE_QUOTED_TITLE = re.compile(r"(?<!\w)['\u2018](.+?)['\u2019](?!\w)")
 _BY_AUTHOR = re.compile(r"[\s,.]*\bby\s+(.+?)\s*(?:,\s*(?:19|20)\d{2})?\s*\.?\s*$")
 
 
+#: What may follow a link whose text is a title: a note, a year, or "by Author".
+_AFTER_A_TITLE = re.compile(
+    r"[\s.,;]*(?:\([^()]*\)|by\s[^\[\]]+|(?:19|20)\d{2})?[\s.,;]*$", re.IGNORECASE
+)
+#: Link texts that name a file, an address or an author, not a work.
+_NO_TITLE = re.compile(
+    r"""\s*(?:
+        (?:(?:full|view|read|download|open|the|see|free|as)\s+)*
+        (?:pdf|html|epub|link|links|url|doi|source|online|website|web|here|text|full\ text
+           |article|paper|abstract|preprint|arxiv|download|view|read|open)
+        | (?:https?://|www\.|doi:|arxiv:|10\.\d{4,}/).*   # an address
+        | [\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:/\S*)?       # a domain
+        | .*\bet\ al\b.*
+        | (?:[A-Z]\.[\s-]*)+[\w'\u2019-]+               # L. Moreau
+        | [\w'\u2019-]+,\s*(?:[A-Z]\.[\s-]*)+          # Moreau, L.
+        )?[\s.,;]*""",
+    re.VERBOSE | re.IGNORECASE,
+)
+
+
+def _link_title(body: str) -> Optional[re.Match]:
+    """The link that *body* opens with, if its text is the title of the work.
+
+    Only when nothing else is told of the work: "[PDF](url) Moreau (2014). Tides." has
+    its title after the link, and "[L. Moreau, "Tides," 2014](url)" inside it.
+
+    >>> _link_title("[Tides](https://a.example) (opened 2019)").group(1)
+    'Tides'
+    >>> _link_title("[PDF](https://a.example)") is None
+    True
+    """
+    from citeget.fetch import MD_LINK_RE
+
+    link = MD_LINK_RE.match(body)
+    if link is None or not _AFTER_A_TITLE.match(body, link.end()):
+        return None
+    if _NO_TITLE.fullmatch(link.group(1)):
+        return None
+    if re.search(r"[.,:;)\d]\s*[\"\u201c]", link.group(1)):  # authors, "a title"
+        return None
+    return link
+
+
 def parse_reference(text: str, number: int = 0) -> Reference:
     """Parse a reference string into a Reference object.
 
@@ -181,7 +224,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     >>> ref.title, ref.url
     ('Tides', 'https://a.example/tides')
     """
-    from citeget.fetch import MD_LINK_RE, _cut_at_unopened_bracket
+    from citeget.fetch import _cut_at_unopened_bracket
 
     raw = text.strip()
 
@@ -207,11 +250,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         # Short citations often single-quote the title: ron chernow 'hamilton'.
         # The quote must open a word and close one, so apostrophes don't match.
         title_match = _SINGLE_QUOTED_TITLE.search(raw_body)
-    # A reference that opens with a link: its text is the title, unless it is a URL.
-    link_match = MD_LINK_RE.match(raw_body)
-    if link_match and not re.match(r"\s*(?:https?://|www\.|$)", link_match.group(1)):
-        if title_match is None or title_match.start() < link_match.end():
-            title_match = link_match
+    title_match = _link_title(raw_body) or title_match
     if title_match:
         title = title_match.group(1).strip('"\u201c\u201d ').rstrip(",").strip()
 
@@ -225,6 +264,8 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     authors = ""
     if title_match:
         authors = raw_body[: title_match.start()].strip().rstrip(",").strip()
+        if raw_body.startswith("[") and "]" not in authors:
+            authors = authors.lstrip("[")  # the citation is the text of a link
         if not authors:
             # "Title," by Author, 2019
             by_match = _BY_AUTHOR.match(raw_body[title_match.end() :])
@@ -507,11 +548,14 @@ def _detect_real_extension(path: Path) -> Optional[str]:
     if head.startswith(b"ITOL"):
         return ".lit"
     # AZW: PalmDB header — first 32 bytes are DB name, then creator at 60-68.
-    if head.startswith(b"TPZ") or head[60:68].startswith(b"TPZ"):
+    if head[60:68] != b"BOOKMOBI" and b"TPZ" in (head[:3], head[60:63]):
         return ".azw"
+    # FB2 is XML, as an XHTML error page is: the root element tells them apart.
+    markup = re.sub(rb"<!--.*?-->", b"", head.removeprefix(b"\xef\xbb\xbf"), flags=re.S)
+    if markup.lstrip().startswith(b"<"):
+        root = re.search(rb"<(?:[\w.-]+:)?([A-Za-z_][\w.-]*)", markup)
+        return ".fb2" if root and root.group(1) == b"FictionBook" else None
     found = detect_format(head)
-    if found == "fb2" and b"<FictionBook" not in head:
-        return None  # another XML file: often an XHTML error page
     if found == "epub":
         return None  # an empty or split ZIP
     return f".{found}" if found else None

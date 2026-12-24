@@ -281,11 +281,12 @@ def markdown_link_extractor(
         context_chars: How many characters of surrounding text to capture
             on each side of the link.
     """
-    _link_re = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+    from citeget.fetch import MD_LINK_RE
 
     def _extract(text: str) -> list[Reference]:
         refs: list[Reference] = []
-        for i, m in enumerate(_link_re.finditer(text), start=1):
+        links = (m for m in MD_LINK_RE.finditer(text) if m.group(1))
+        for i, m in enumerate(links, start=1):
             name = m.group(1)
             url = m.group(2)
 
@@ -359,6 +360,8 @@ def plain_lines_extractor(
             raw = re.sub(r"^\d+[.)]\s+", "", raw)
             if not raw or len(raw) > max_line_chars or raw.startswith("#"):
                 continue
+            if raw.startswith("[") and not re.search(r"[\"'\u201c\u2018]", raw):
+                continue  # a link alone may be a menu, or anything
             ref = parse_reference(raw, len(refs) + 1)
             if not ref.title:
                 head, sep, tail = raw.partition(",")
