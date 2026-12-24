@@ -56,6 +56,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
@@ -64,7 +65,7 @@ from pathlib import Path
 from urllib.parse import quote, quote_plus
 
 from citeget import netguard
-from citeget.names import candidate_surnames, normalize_name
+from citeget.names import candidate_surnames, split_author_chunks, surname_of
 from citeget.rank import DEFAULT_DECOY_PATTERN, TITLE_STOPWORDS
 from citeget.resolve import UNPAYWALL_EMAIL_ENV
 
@@ -258,7 +259,8 @@ def parse_query(text: str, *, kind: str = "") -> Query:
         # "origin of species darwin 1859": sources would look for a title with 1859
         # in it. Not with fewer words before it, where it is likely the title's own.
         match = re.fullmatch(r"((?:\S+\s+){2,}\S+)\s+\(?(1[4-9]\d\d|20\d\d)\)?", text)
-        text, year = match.groups() if match else (text, "")
+        if match and len(_words(match.group(1))) >= 2:  # not "the road to 1945"
+            text, year = match.groups()
     return Query(text=text, doi=doi, arxiv_id=arxiv_id, isbn=isbn, kind=kind, year=year)
 
 
@@ -308,6 +310,16 @@ def _as_list(value) -> list:
     return list(value) if isinstance(value, (list, tuple)) else [value]
 
 
+def _dicts(value) -> list:
+    """The records in *value*: one odd entry must not lose the others."""
+    return [x for x in _as_list(value) if isinstance(x, dict)]
+
+
+def _is_set(flag) -> bool:
+    """Whether a flag of an Internet Archive record says true, however it is written."""
+    return any(str(v).strip().lower() == "true" for v in _as_list(flag))
+
+
 def _join(names: Iterable) -> str:
     return "; ".join(str(n).strip() for n in names if n)
 
@@ -332,7 +344,7 @@ def _openalex_work(w: dict, *, source: str) -> Work:
     kind = "book" if w.get("type") in _BOOK_TYPES else "article"
     doi, arxiv_id = _split_doi(w.get("doi") or "")
     files, pages, license_ = [], [], ""
-    for loc in w.get("locations") or []:
+    for loc in _dicts(w.get("locations")):
         if not loc.get("is_oa"):
             continue
         license_ = license_ or loc.get("license") or ""
@@ -354,7 +366,7 @@ def _openalex_work(w: dict, *, source: str) -> Work:
         title=re.sub(r"<[^>]+>", "", w.get("display_name") or ""),
         authors=_join(
             (a.get("author") or {}).get("display_name")
-            for a in w.get("authorships") or []
+            for a in _dicts(w.get("authorships"))
         ),
         year=str(w.get("publication_year") or ""),
         kind=kind,
@@ -390,7 +402,7 @@ def openalex(query: Query, limit: int) -> list[Work]:
     if query.kind:
         params["filter"] = "type:book" if query.kind == "book" else "type:!book"
     body = _get_json(_OPENALEX, params=params)
-    return [_openalex_work(w, source="OpenAlex") for w in body.get("results") or []]
+    return [_openalex_work(w, source="OpenAlex") for w in _dicts(body.get("results"))]
 
 
 def doab_oapen(query: Query, limit: int) -> list[Work]:
@@ -408,7 +420,7 @@ def doab_oapen(query: Query, limit: int) -> list[Work]:
             filter=f"locations.source.id:{_DOAB_OAPEN},type:book",
         ),
     )
-    return [_openalex_work(w, source="DOAB/OAPEN") for w in body.get("results") or []]
+    return [_openalex_work(w, source="DOAB/OAPEN") for w in _dicts(body.get("results"))]
 
 
 def unpaywall(query: Query, limit: int) -> list[Work]:
@@ -427,7 +439,7 @@ def unpaywall(query: Query, limit: int) -> list[Work]:
     )
     if not w:
         return []
-    locations = w.get("oa_locations") or []
+    locations = _dicts(w.get("oa_locations"))
     kind = "book" if w.get("genre") in _BOOK_TYPES else "article"
     files = [
         FileLink(
@@ -445,7 +457,7 @@ def unpaywall(query: Query, limit: int) -> list[Work]:
             authors=_join(
                 a.get("raw_author_name")
                 or _join([a.get("given"), a.get("family")]).replace(";", "")
-                for a in w.get("z_authors") or []
+                for a in _dicts(w.get("z_authors"))
             ),
             year=str(w.get("year") or ""),
             kind=kind,
@@ -540,7 +552,7 @@ def semantic_scholar(query: Query, limit: int) -> list[Work]:
         works.append(
             Work(
                 title=p.get("title") or "",
-                authors=_join(a.get("name") for a in p.get("authors") or []),
+                authors=_join(a.get("name") for a in _dicts(p.get("authors"))),
                 year=str(p.get("year") or ""),
                 access="open" if url else "closed",
                 doi=doi,
@@ -572,13 +584,13 @@ def core(query: Query, limit: int) -> list[Work]:
         headers=_keyed("CORE_API_KEY", "Authorization", "Bearer "),
     )
     works = []
-    for w in body.get("results") or []:
+    for w in _dicts(body.get("results")):
         doi, arxiv_id = _split_doi(w.get("doi") or "")
         url = _https(w.get("downloadUrl"))
         works.append(
             Work(
                 title=w.get("title") or "",
-                authors=_join(a.get("name") for a in w.get("authors") or []),
+                authors=_join(a.get("name") for a in _dicts(w.get("authors"))),
                 year=str(w.get("yearPublished") or ""),
                 kind="book"
                 if "book" in str(w.get("documentType") or "").lower()
@@ -674,7 +686,8 @@ _SE_DESCRIPTION = re.compile(r"Standard Ebooks edition of (.+), by (.+?)\.?$")
 def standard_ebooks(query: Query, limit: int) -> list[Work]:
     """Standard Ebooks, found through its public book repositories on GitHub.
 
-    Its own catalogue feed is for its paying members.
+    Its own catalogue feed is for its paying members, and its download addresses
+    answer a program with a web page, so the book's page is given, to open by hand.
     """
     if query.by_id or query.kind == "article":
         return []
@@ -684,7 +697,7 @@ def standard_ebooks(query: Query, limit: int) -> list[Work]:
         headers={"Accept": "application/vnd.github+json"},
     )
     works = []
-    for repo in body.get("items") or []:
+    for repo in _dicts(body.get("items")):
         match = _SE_DESCRIPTION.search(repo.get("description") or "")
         name = repo.get("name") or ""
         if not match or not re.fullmatch(r"[a-z0-9-]+(?:_[a-z0-9-]+)+", name):
@@ -696,13 +709,7 @@ def standard_ebooks(query: Query, limit: int) -> list[Work]:
                 authors=match.group(2).replace(" and ", "; "),
                 kind="book",
                 access="open",
-                files=(
-                    FileLink(
-                        f"{page}/downloads/{name}.epub?source=download",
-                        format="epub",
-                        source="Standard Ebooks",
-                    ),
-                ),
+                open_pages=(page,),
                 sources=("Standard Ebooks",),
                 license="public domain (CC0)",
                 page=page,
@@ -724,6 +731,15 @@ IA_LIBRARY_COLLECTIONS = frozenset(
 _US_TERM = 95
 
 
+#: Licence addresses that let anyone have the file. The field also holds statements
+#: of the opposite, such as rightsstatements.org's "In Copyright".
+_FREE_LICENSE = re.compile(
+    r"https?://(?:www\.)?(?:creativecommons\.org/(?:licenses|publicdomain)/"
+    r"|rightsstatements\.org/(?:vocab|page)/(?:NoC-US|NKC)/)",
+    re.I,
+)
+
+
 def _ia_access(doc: dict) -> tuple[str, str]:
     """``(access, why)`` for an Internet Archive item, from what its record says.
 
@@ -738,26 +754,38 @@ def _ia_access(doc: dict) -> tuple[str, str]:
     'unverified'
     >>> _ia_access({"collection": ["americana"], "year": 1890})[0]
     'open'
+    >>> _ia_access({"collection": ["americana"], "year": 2015,
+    ...     "licenseurl": "http://rightsstatements.org/vocab/InC/1.0/"})[0]
+    'unverified'
     >>> _ia_access({"collection": ["inlibrary"], "access-restricted-item": "true"})[0]
     'borrow'
     """
     collections = {str(c).lower() for c in _as_list(doc.get("collection"))}
-    if str(doc.get("access-restricted-item", "")).lower() == "true":
+    if _is_set(doc.get("access-restricted-item")):
         if "inlibrary" in collections:
             return "borrow", "loan only: borrow it on archive.org with a free account"
         return "closed", "on archive.org only for readers with print disabilities"
     if not collections & IA_LIBRARY_COLLECTIONS:
         return "unverified", "uploaded by a member of the public; rights not checked"
+    status = {
+        str(s).strip().upper().replace(" ", "_")
+        for s in _as_list(doc.get("possible-copyright-status"))
+    }
+    if status - {"NOT_IN_COPYRIGHT", "PUBLIC_DOMAIN"} and any(
+        "IN_COPYRIGHT" in s and "NOT" not in s for s in status
+    ):
+        return "unverified", "marked in copyright by the library"
     year = re.match(r"\d{4}", str(doc.get("year") or ""))
     if year and int(year.group(0)) < date.today().year - _US_TERM:
         return "open", "public domain in the USA by age"
-    if doc.get("possible-copyright-status") in ("NOT_IN_COPYRIGHT", "PUBLIC_DOMAIN"):
+    if status & {"NOT_IN_COPYRIGHT", "PUBLIC_DOMAIN"}:
         return "open", "marked not in copyright by the library"
     if "gutenberg" in collections:
         return "open", "public domain in the USA"
-    if doc.get("licenseurl"):
-        return "open", str(doc["licenseurl"])
-    return "unverified", "the item does not state its rights"
+    licenses = [str(u) for u in _as_list(doc.get("licenseurl"))]
+    if licenses and all(map(_FREE_LICENSE.match, licenses)):
+        return "open", licenses[0]
+    return "unverified", "the item does not say that it is free"
 
 
 def internet_archive(query: Query, limit: int) -> list[Work]:
@@ -792,7 +820,7 @@ def internet_archive(query: Query, limit: int) -> list[Work]:
         },
     )
     works = []
-    for doc in (body.get("response") or {}).get("docs") or []:
+    for doc in _dicts((body.get("response") or {}).get("docs")):
         item = str(doc.get("identifier") or "")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", item):
             continue
@@ -850,7 +878,7 @@ def open_library(query: Query, limit: int) -> list[Work]:
         "printdisabled": "on Open Library only for readers with print disabilities",
     }
     works = []
-    for doc in body.get("docs") or []:
+    for doc in _dicts(body.get("docs")):
         lent = doc.get("ebook_access") or ""
         works.append(
             Work(
@@ -899,15 +927,62 @@ def register_source(name: str, source: Source) -> None:
 # ---------------------------------------------------------------------------
 
 
+_LETTERS = str.maketrans(
+    {"ø": "o", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ı": "i"}
+)
+
+
+def _fold(text: str) -> str:
+    """*text* without case, accents and punctuation; letters of every script stay.
+
+    >>> _fold("Émile, Søren & ʻAnolani: «Война и мир» C语言")
+    'emile soren anolani воина и мир c语言'
+    """
+    text = unicodedata.normalize("NFKD", (text or "").casefold()).translate(_LETTERS)
+    text = "".join(c for c in text if unicodedata.category(c) not in ("Mn", "Lm"))
+    return " ".join(re.sub(r"[\W_]+", " ", text).split())
+
+
 def _words(text: str) -> set:
     """The words of *text* that say something, folded; in any script."""
-    folded = normalize_name(text)
-    words = set(folded.split()) if folded.strip() else set(text.casefold().split())
+    words = set(_fold(text).split())
     return {w for w in words if w not in TITLE_STOPWORDS} or words
 
 
+def _people(authors: str) -> dict:
+    """Surname (its last word) -> initials of the given names that go with it."""
+    people: dict = {}
+    for chunk in split_author_chunks(authors or ""):
+        surname = _fold(surname_of(chunk)).split()
+        if surname:
+            given = set(_fold(chunk).split()) - set(surname)
+            initials = {w[0] for w in given if w[0].isalpha()}
+            people.setdefault(surname[-1], set()).update(initials)
+    return people
+
+
 def _surnames(authors: str) -> set:
-    return candidate_surnames(authors) if authors else set()
+    """Surnames in *authors*, folded, for either order of the names."""
+    if not authors:
+        return set()
+    return {_fold(n) for n in candidate_surnames(authors)} - {""} | set(
+        _people(authors)
+    )
+
+
+def _share_an_author(a: str, b: str) -> bool:
+    """Whether two author lists have a person in common: Jane Smith is not Kim Smith.
+
+    >>> _share_an_author("Austen, Jane", "J. Austen"), _share_an_author("Jane Smith", "Kim Smith")
+    (True, False)
+    """
+    if not _surnames(a) & _surnames(b):
+        return False
+    in_a, in_b = _people(a), _people(b)
+    common = in_a.keys() & in_b.keys()
+    return not common or any(
+        not in_a[s] or not in_b[s] or in_a[s] & in_b[s] for s in common
+    )
 
 
 def _match(query: Query, work: Work) -> float:
@@ -941,6 +1016,22 @@ def _coverage(query: Query, work: Work) -> float:
     )
 
 
+#: DOIs given by preprint servers: the published version of the same work has another.
+_PREPRINT_DOI = re.compile(
+    r"10\.(?:1101|2139|20944|21203|26434|31219|31222|31223|31224|31228|31229|31234"
+    r"|31235|31730|35542|36227|48550)/"
+)
+
+
+def _is_asked_for(query: Query, work: Work) -> bool:
+    """For a DOI or an arXiv id: whether *work* has exactly that one."""
+    if query.doi:
+        return work.doi.lower() == query.doi.lower()
+    if query.arxiv_id:
+        return re.sub(r"v\d+$", "", work.arxiv_id.lower()) == query.arxiv_id.lower()
+    return True
+
+
 def _same_work(a: Work, b: Work) -> bool:
     """Whether two rows are one work: a shared identifier, or same title and an author."""
     if a.kind == b.kind == "article":
@@ -952,7 +1043,15 @@ def _same_work(a: Work, b: Work) -> bool:
         return True
     if a.kind != b.kind or _words(a.title) != _words(b.title):
         return False
-    return bool(_surnames(a.authors) & _surnames(b.authors))
+    if (
+        a.doi
+        and b.doi
+        and not (_PREPRINT_DOI.match(a.doi) or _PREPRINT_DOI.match(b.doi))
+    ):
+        return False  # two "Editorial"s by one person are two works
+    if a.arxiv_id and b.arxiv_id and a.arxiv_id != b.arxiv_id:
+        return False
+    return _share_an_author(a.authors, b.authors)
 
 
 def _file_rank(work_kind: str) -> Callable[[FileLink], tuple]:
@@ -1026,13 +1125,27 @@ def merge_works(works: Iterable[Work]) -> list[Work]:
 # ---------------------------------------------------------------------------
 
 
+def _is_sound(row) -> bool:
+    """Whether *row* is a :class:`Work` that the rest of the module can handle."""
+    texts = "title authors year kind access doi arxiv_id license page note borrow_page"
+    return (
+        isinstance(row, Work)
+        and all(isinstance(getattr(row, name), str) for name in texts.split())
+        and bool(row.title)
+        and row.access in ACCESS_ORDER
+        and row.kind in FORMAT_ORDER
+        and all(isinstance(f, FileLink) for f in row.files)
+    )
+
+
 def _ask_all(query: Query, sources: dict, *, limit: int, workers: int):
     """``(works, problems)`` from every source, in the order of *sources*."""
 
     def ask(item):
         name, source = item
         try:
-            return name, source(query, limit), ""
+            rows = [row for row in source(query, limit) or [] if _is_sound(row)]
+            return name, rows, ""
         except SourceError as exc:
             return name, [], str(exc)
         except Exception as exc:  # one source's odd record must not lose the others
@@ -1041,7 +1154,7 @@ def _ask_all(query: Query, sources: dict, *, limit: int, workers: int):
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         answers = list(pool.map(ask, sources.items()))
     return (
-        [w for _, works, _ in answers for w in works if w.title],
+        [w for _, works, _ in answers for w in works],
         {name: problem for name, _, problem in answers if problem},
     )
 
@@ -1092,7 +1205,8 @@ def lookup(
     works = merge_works(
         w
         for w in works
-        if _coverage(asked, w) >= MIN_COVERAGE
+        if _is_asked_for(asked, w)
+        and _coverage(asked, w) >= MIN_COVERAGE
         and (not asked.kind or w.kind == asked.kind)
     )
     works.sort(

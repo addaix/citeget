@@ -538,6 +538,26 @@ def shelf(*, open: bool = False, open_max: int = 5, site: str = "", path: str = 
         print(f"Opened {len(opened)} (newest first) in your browser.")
 
 
+def _tolerant_output() -> None:
+    """Let a console that lacks a title's letters show the rest of it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
+def _keep_search(found) -> None:
+    """Number the results for `get`; a search that found nothing leaves no numbers."""
+    from citeget.openaccess import save_last
+
+    try:
+        save_last(found)
+    except OSError as exc:
+        print(
+            f"note: this search could not be kept for `citeget get NUMBER` ({exc})",
+            file=sys.stderr,
+        )
+
+
 def _work_line(work) -> str:
     """``Title — Authors (year)``, on one line."""
     authors = work.authors.split("; ")
@@ -603,16 +623,16 @@ def lookup(
     :param workers: How many sources are asked at the same time.
     :param json: Print the result as JSON.
     """
-    from citeget.openaccess import lookup as do_lookup, save_last
+    from citeget.openaccess import lookup as do_lookup
 
+    _tolerant_output()
     names = [s.strip() for s in source.split(",") if s.strip()] or None
     try:
         found = do_lookup(query, kind=kind, limit=limit, sources=names, workers=workers)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         raise SystemExit(2)
-    if found.works:
-        save_last(found)
+    _keep_search(found)
     if json:
         import json as json_
         from dataclasses import asdict
@@ -620,10 +640,11 @@ def lookup(
         print(json_.dumps(asdict(found), indent=2, ensure_ascii=False))
         return
     if not found.works:
-        print("Nothing found.")
+        silent = " by the sources that answered" if found.problems else ""
+        print(f"Nothing found{silent}.")
         for name, problem in found.problems.items():
             print(f"  ({name}: {problem})")
-        return
+        raise SystemExit(1)
     _print_found(found)
     print()
     if found.works[0].access == "open":
@@ -634,18 +655,20 @@ def lookup(
 
 def _choose(which: str, *, kind: str):
     """The work *which* names: a number of the last search, or a new search's clear winner."""
-    from citeget.openaccess import load_last, lookup as do_lookup, save_last
+    from citeget.openaccess import load_last, lookup as do_lookup
 
     if which.isdecimal() and len(which) < 4:
         works = load_last().works
         if not 1 <= int(which) <= len(works):
+            if not works:
+                raise LookupError("the last search found nothing")
             raise LookupError(f"the last search has works 1 to {len(works)}")
         return works[int(which) - 1]
     found = do_lookup(which, kind=kind)
+    _keep_search(found)
     if not found.works:
         why = "; ".join(f"{n}: {p}" for n, p in found.problems.items())
         raise LookupError("nothing found" + (f" ({why})" if why else ""))
-    save_last(found)
     if found.is_clear:
         return found.works[0]
     _print_found(found)
@@ -677,6 +700,7 @@ def get(
     """
     from citeget.delivery import ObtainError, obtain
 
+    _tolerant_output()
     try:
         work = _choose(which, kind=kind)
     except (LookupError, ValueError) as exc:
@@ -693,7 +717,9 @@ def get(
             format=format,
             allow_unverified=allow_unverified,
             torrent=torrent,
-            on_try=lambda link: print(f"  trying {link.source} ({link.format}) ..."),
+            on_try=lambda link: print(
+                f"  trying {link.source} ({link.format or 'whole item'}) ..."
+            ),
         )
     except ObtainError as exc:
         print(f"error: {exc}", file=sys.stderr)

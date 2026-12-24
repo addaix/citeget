@@ -204,7 +204,7 @@ def test_no_contact_address_is_sent_unless_it_is_set(web, monkeypatch):
 
 def test_a_source_that_fails_is_named_and_loses_nothing_else(web):
     web.answers["api.semanticscholar.org"] = Answer("{}", 429)
-    web.answers["api.core.ac.uk"] = Answer({"results": [{"authors": 5, "title": "x"}]})
+    web.answers["api.core.ac.uk"] = Answer([1, 2])
     found = lookup("study of tides shore")
     assert "rate limited" in found.problems["Semantic Scholar"]
     assert "unexpected answer" in found.problems["CORE"]
@@ -310,3 +310,104 @@ def test_files_put_a_reading_format_first():
     a = Work("T", "A Shore", kind="book", access="open", files=(FileLink("https://x/1.pdf"),))
     b = Work("T", "A Shore", kind="book", access="open", files=(FileLink("https://x/1.epub", "epub"),))
     assert [f.format for f in merge_works([a, b])[0].files] == ["epub", "pdf"]
+
+
+@pytest.mark.parametrize(
+    "record, access",
+    [
+        ({"licenseurl": "http://rightsstatements.org/vocab/InC/1.0/"}, "unverified"),
+        ({"licenseurl": "https://creativecommons.org/licenses/by/4.0/"}, "open"),
+        ({"licenseurl": "https://example.org/creativecommons.org/licenses/by/4.0/"}, "unverified"),
+        ({"possible-copyright-status": "NOT_IN_COPYRIGHT"}, "open"),
+        (
+            {
+                "possible-copyright-status": ["IN_COPYRIGHT"],
+                "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            },
+            "unverified",
+        ),
+        ({"access-restricted-item": ["true"], "year": 1890}, "closed"),
+        ({}, "unverified"),
+    ],
+)
+def test_a_library_item_is_open_only_when_its_record_says_it_is_free(record, access):
+    assert L._ia_access({"collection": ["americana"], "year": 2015, **record})[0] == access
+
+
+def ask(monkeypatch, query, *rows):
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: list(rows))
+    return lookup(query, sources=["Test"])
+
+
+@pytest.mark.parametrize(
+    "query, right, wrong",
+    [
+        ("10.1000/12", {"doi": "10.1000/12"}, {"doi": "10.1000/123"}),
+        ("arXiv:2001.00001", {"arxiv_id": "2001.00001"}, {"arxiv_id": "2001.00002"}),
+    ],
+)
+def test_an_identifier_is_answered_only_by_its_own_work(web, monkeypatch, query, right, wrong):
+    other = Work("Birds", "Al Wing", access="open", **wrong)
+    found = ask(monkeypatch, query, other, Work("Tides", "Ann Shore", **right))
+    assert [w.title for w in found.works] == ["Tides"]
+    assert not ask(monkeypatch, query, other).works
+
+
+@pytest.mark.parametrize(
+    "a, b, one",
+    [
+        (("Editorial", "Jane Smith", "10.1/a"), ("Editorial", "Jane Smith", "10.1/b"), False),
+        (("Tides", "Ann Shore", "10.1/a"), ("Tides", "Ann Shore", "10.31229/osf.io/x"), True),
+        (("Selected Poems", "John Smith", ""), ("Selected Poems", "Kay Smith", ""), False),
+        (("Selected Poems", "Smith, J.", ""), ("Selected Poems", "John Smith", ""), True),
+        (("C语言程序设计", "Li Wei", ""), ("C陷阱与缺陷", "Li Wei", ""), False),
+        (("Война и мир", "Лев Толстой", ""), ("Война и мир.", "Толстой, Лев", ""), True),
+    ],
+)
+def test_what_counts_as_one_work(a, b, one):
+    rows = [Work(t, who, doi=doi, kind="article") for t, who, doi in (a, b)]
+    assert (len(merge_works(rows)) == 1) is one
+
+
+def test_odd_rows_of_a_source_are_left_out(web, monkeypatch):
+    good = Work("Tides", "Ann Shore")
+    odd = [None, Work(["Tides"], "Ann Shore"), Work("Tides", None), Work("")]
+    assert ask(monkeypatch, "tides shore", *odd, good).works == [good]
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: None)
+    assert lookup("tides shore", sources=["Test"]).works == []
+
+
+def test_one_odd_author_does_not_lose_the_record(web):
+    body = json.loads(json.dumps(OPENALEX))
+    body["results"][0]["authorships"].append(None)
+    web.answers["api.openalex.org"] = Answer(body)
+    assert lookup("study of tides", sources=["OpenAlex"]).works
+
+
+def test_a_year_that_belongs_to_the_title_is_searched_for():
+    assert parse_query("the road to 1945").text == "the road to 1945"
+
+
+def test_a_search_that_finds_nothing_leaves_no_numbers(web, monkeypatch, capsys):
+    from citeget import cli
+
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [Work("Tides", "Ann Shore")])
+    cli.lookup("tides shore", source="Test")
+    with pytest.raises(SystemExit) as nothing:
+        cli.lookup("alpine flowers", source="Test")
+    assert nothing.value.code == 1
+    with pytest.raises(SystemExit):
+        cli.get("1")
+    assert "found nothing" in capsys.readouterr().err
+
+
+def test_results_are_shown_even_if_they_cannot_be_kept(web, monkeypatch, capsys):
+    from citeget import cli
+
+    def full(found):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(L, "save_last", full)
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [Work("Tides", "Ann Shore")])
+    cli.lookup("tides shore", source="Test")
+    assert "Tides — Ann Shore" in capsys.readouterr().out

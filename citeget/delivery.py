@@ -55,10 +55,14 @@ from citeget.openaccess import (
     FileLink,
     SourceError,
     Work,
+    _dicts,
+    _fold,
     _get,
+    _is_set,
+    _surnames,
     _words,
 )
-from citeget.names import candidate_surnames, normalize_name
+from citeget.joblimit import JobLimitExceeded, job_slot
 from citeget.validate import ValidationPolicy, pdf_page_count, validate_download
 
 __all__ = [
@@ -145,6 +149,12 @@ def _validator(headers) -> str:
     return etag if etag.startswith('"') else headers.get("Last-Modified", "")
 
 
+def _changed(headers, validator: str) -> bool:
+    """Whether an answer's own ETag or date shows a file other than *validator*'s."""
+    now = headers.get("ETag" if validator.startswith('"') else "Last-Modified")
+    return bool(now) and now != validator
+
+
 def _discard_part(part: Path) -> None:
     """Remove a partial download and its notes."""
     part.unlink(missing_ok=True)
@@ -167,6 +177,8 @@ def fetch_resumable(
     that the next call goes on from it.
 
     Raises :class:`_Refused` when the server refuses or keeps failing.
+
+    Only one process may write *part* at a time: :func:`obtain` sees to that.
     """
     part.parent.mkdir(parents=True, exist_ok=True)
     limit = netguard.capped(netguard.default_policy()).max_response_bytes
@@ -175,21 +187,28 @@ def fetch_resumable(
     if not (state.get("validator") and part.exists()):
         _discard_part(part)
         state = {}
-    resumed_from = part.stat().st_size if part.exists() else 0
-    in_ranges, failures = False, 0
+
+    def size() -> int:
+        return part.stat().st_size if part.exists() else 0
+
+    resumed_from = furthest = size()
+    in_ranges, failures, restarts = False, 0, 0
 
     def restart():
-        nonlocal state, resumed_from
+        nonlocal state, resumed_from, restarts
         _discard_part(part)
-        state, resumed_from = {}, 0
+        state, resumed_from, restarts = {}, 0, restarts + 1
 
-    def gained(before: int) -> bool:
-        return part.exists() and part.stat().st_size > before
-
+    # It ends: a request either takes the file further than it ever was, or counts
+    # as a failure; and there are only so many of those, and of fresh starts.
     while True:
-        have = part.stat().st_size if part.exists() else 0
-        if state.get("total") == have:
+        have = size()
+        if state and state.get("total") == have:
             break
+        if have and not state.get("validator"):
+            raise _Refused(
+                "too large for one answer, and its parts cannot be told apart"
+            )
         headers = {
             "User-Agent": "citeget (open-access download)",
             "Accept-Encoding": "identity",  # ranges count the bytes on the wire
@@ -198,16 +217,14 @@ def fetch_resumable(
             headers["Range"] = f"bytes={have}-{have + segment - 1}"
         if have:
             headers["If-Range"] = state["validator"]
-        wait, reason = 0.0, ""
+        wait, reason, received = 0.0, "", False
         try:
             resp = netguard.get(url, headers=headers, stream=True, timeout=_TIMEOUT)
             with resp:
                 if resp.status_code == 416 and have:
                     restart()
-                    failures += 1
                     reason = "the server could not continue the file"
                 elif resp.status_code in _TRANSIENT:
-                    failures += 1
                     reason = f"HTTP {resp.status_code}"
                     wait = _wait_asked(resp)
                 elif resp.status_code not in (200, 206):
@@ -219,10 +236,10 @@ def fetch_resumable(
                     if resp.status_code == 206 and (
                         start != have
                         or (have and state.get("total") not in (None, total))
+                        or (have and _changed(resp.headers, state["validator"]))
                     ):
                         restart()
-                        failures += 1
-                        reason = "the server answered with another part of the file"
+                        reason = "the server answered with part of another file"
                     else:
                         if resp.status_code == 200 and have:
                             restart()  # the file changed, or cannot be continued
@@ -234,42 +251,44 @@ def fetch_resumable(
                         state = {
                             "url": url,
                             "total": total,
-                            "validator": _validator(resp.headers),
+                            "validator": (have and state.get("validator"))
+                            or _validator(resp.headers),
                         }
                         _state_path(part).write_text(
                             json.dumps(state), encoding="utf-8"
                         )
                         _append(resp, part, max_bytes=max_bytes)
-                        failures = 0
                         if total is None:
                             break
-                        continue
+                        received = size() > have
+                        reason = "the server sent nothing"
         except _Refused:
             raise
         except netguard.ResponseTooLargeError as exc:
-            if in_ranges and not (gained(have) and state.get("validator")):
+            if in_ranges and size() <= furthest:
                 raise _Refused(str(exc)) from None
-            in_ranges = True  # ask for less at a time, from where it stopped
-            if not state.get("validator"):
+            if part.exists() and not state.get("validator"):
                 restart()
-            continue
+            in_ranges = received = True  # ask for less at a time, from here
         except netguard.UnsafeURLError as exc:
             raise _Refused(str(exc)) from None
         except Exception as exc:  # a dropped connection, a timeout
             reason = type(exc).__name__
-            kept = gained(have) and bool(state.get("validator"))
-            failures = 1 if kept else failures + 1
-            if not state.get("validator"):
+            if not state.get("validator") and part.exists():
                 restart()
-        if failures >= (
-            attempts if part.exists() else min(attempts, DEFAULT_FIRST_ATTEMPTS)
-        ):
-            raise _Refused(f"gave up after {failures} attempts ({reason})")
+        if size() > furthest:
+            furthest, failures = size(), 0
+        if received and restarts <= attempts:
+            continue
+        failures += 1
+        # (a server that never sent a byte gets fewer tries)
+        most = attempts if furthest or restarts else DEFAULT_FIRST_ATTEMPTS
+        if failures >= min(attempts, most) or restarts > attempts:
+            raise _Refused(f"gave up after {failures + restarts} attempts ({reason})")
         logger.info("%s; attempt %d of %d", reason, failures + 1, attempts)
         sleep(min(max(wait, 2.0 ** (failures - 1)), _MAX_WAIT))
 
-    size = part.stat().st_size if part.exists() else 0
-    return {"size": size, "total": state.get("total"), "resumed_from": resumed_from}
+    return {"size": size(), "total": state.get("total"), "resumed_from": resumed_from}
 
 
 def _wait_asked(resp) -> float:
@@ -330,7 +349,7 @@ def _epub_text(path: Path) -> str:
 
 
 def _pdf_text(path: Path, *, pages: int = 15) -> str:
-    """The first pages of a PDF, and the title in its properties."""
+    """The first pages of a PDF, a form feed between them, and its title property."""
     from pypdf import PdfReader
 
     reader = PdfReader(str(path), strict=False)
@@ -340,8 +359,9 @@ def _pdf_text(path: Path, *, pages: int = 15) -> str:
             texts.append(page.extract_text() or "")
         except Exception:  # one odd page must not hide the others
             continue
-    title = (reader.metadata or {}).get("/Title") or ""
-    return " ".join([*texts, str(title)])
+    title = str((reader.metadata or {}).get("/Title") or "")
+    texts = [t.replace("\f", " ") for t in texts] or [""]
+    return "\f".join([f"{title} {texts[0]}", *texts[1:]])
 
 
 def _file_text(path: Path, extension: str) -> str:
@@ -363,12 +383,43 @@ _TITLE_FOUND, _TITLE_ABSENT = 0.8, 0.5
 _ENOUGH_TEXT = 200
 
 
+#: Pages in which the work's own DOI may stand; further on, it may be a reference.
+_OWN_ID_PAGES = {"article": 1, "book": 10}
+#: Shorter words than this must stand alone in the text: "emma" is in "dilemma".
+_LONG_WORD = 8
+#: A "word" as long as this is a line whose spaces the scan lost.
+_RUN_TOGETHER = 20
+_NO_SPACES = re.compile("[\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
+
+
+def _has_id(text: str, identifier: str) -> bool:
+    """Whether *text* holds *identifier* itself, and not a longer one it begins.
+
+    >>> _has_id("doi: 10.1000/ 12.", "10.1000/12"), _has_id("10.1000/123", "10.1000/12")
+    (True, False)
+    """
+    # (a line may break after a separator)
+    spelled = re.sub(r"((?:\\)?[/.-])", r"\1\\s*", re.escape(identifier))
+    end = r"(?:v\d+)?(?![\w/-]|\.\w)"
+    return bool(
+        re.search(rf"(?<![\w.]){spelled}{end}|arxiv:{spelled}{end}", text, re.I)
+    )
+
+
+def _latin_share(text: str) -> float:
+    letters = [c for c in text if c.isalpha()]
+    return sum(c.isascii() for c in letters) / max(1, len(letters))
+
+
 def identify(work: Work, text: str, *, listing: bool = False) -> tuple[str, str]:
     """``(verdict, why)``: is *text*, read from a file, from *work*?
 
     The verdict is ``"confirmed"``, ``"unconfirmed"`` (nothing to go by) or
-    ``"other"``. *listing* says that *text* is a title field rather than pages, so
-    even a short one can show another work.
+    ``"other"``. Form feeds in *text* part its pages. *listing* says that *text* is a
+    title field rather than pages, so even a short one can show another work.
+
+    Confirming takes whole words; refusing takes their absence even inside other
+    words, since text read from a PDF may run words together.
 
     >>> work = Work("Deep learning", "Yann LeCun; Yoshua Bengio")
     >>> identify(work, "Deep learning. Yann LeCun, Yoshua Bengio & Geoffrey Hinton")[0]
@@ -378,27 +429,53 @@ def identify(work: Work, text: str, *, listing: bool = False) -> tuple[str, str]
     >>> identify(work, "")[0]
     'unconfirmed'
     """
-    squashed = re.sub(r"\s", "", text).lower()
+    opening = " ".join(text.split("\f")[: _OWN_ID_PAGES[work.kind]])
     for name, value in (("DOI", work.doi), ("arXiv id", work.arxiv_id)):
-        if value and value.lower() in squashed:
+        if value and _has_id(opening, value):
             return "confirmed", f"its {name} is in the file"
-    # (letters run together, since a PDF may space them out or break a word in two)
-    letters = re.sub(r"[\W_]", "", normalize_name(text)) or re.sub(
-        r"[\W_]", "", squashed
-    )
+    folded = _fold(text)
+    tokens, letters = set(folded.split()), folded.replace(" ", "")
     wanted = _words(work.title)
     if not wanted or not letters:
         return "unconfirmed", "the file has no text to compare with the title"
-    share = sum(re.sub(r"[\W_]", "", w) in letters for w in wanted) / len(wanted)
-    names = candidate_surnames(work.authors) if work.authors else set()
-    author = any(re.sub(r"[\W_]", "", n) in letters for n in names)
-    if share >= _TITLE_FOUND and (author or not names):
+
+    lines = " ".join(t for t in tokens if len(t) >= _RUN_TOGETHER)
+
+    def stands(word: str) -> bool:
+        loose = len(word) >= _LONG_WORD or _NO_SPACES.search(word)
+        return word in tokens or word in lines or bool(loose) and word in letters
+
+    names = _surnames(work.authors)
+    author = any(map(stands, names))
+    if sum(map(stands, wanted)) / len(wanted) >= _TITLE_FOUND and (author or not names):
         return "confirmed", "its title" + (
             " and author are" if author else " is"
         ) + " in the file"
+    if abs(_latin_share(work.title) - _latin_share(folded)) > 0.5:
+        return "unconfirmed", "the file is in another script than the title"
+    share = sum(word in letters for word in wanted) / len(wanted)
     if share < _TITLE_ABSENT and (listing or len(letters) >= _ENOUGH_TEXT):
         return "other", "the title asked for is not in it"
     return "unconfirmed", "only part of the title or author was found in the file"
+
+
+def _is_locked_pdf(path: Path) -> bool:
+    """Whether a PDF is encrypted, so that its pages cannot be counted here."""
+    from pypdf import PdfReader
+    from pypdf.errors import DependencyError
+
+    try:
+        return PdfReader(str(path), strict=False).is_encrypted
+    except DependencyError:
+        return True
+    except Exception:
+        return False
+
+
+def _ends_like_a_pdf(path: Path) -> bool:
+    with path.open("rb") as stream:
+        stream.seek(max(0, path.stat().st_size - 2048))
+        return b"%%EOF" in stream.read()
 
 
 def check_file(
@@ -421,9 +498,12 @@ def check_file(
         raise _Refused(verdict.reason)
     if link.format == "pdf":
         pages = pdf_page_count(path)
-        if not pages:
+        if pages:
+            checks.append(f"{pages} pages")
+        elif _is_locked_pdf(path) and _ends_like_a_pdf(path):
+            checks.append("encrypted: its pages could not be counted")
+        else:
             raise _Refused("a PDF whose pages cannot be read: damaged or cut short")
-        checks.append(f"{pages} pages")
     elif link.format == "epub":
         try:
             with zipfile.ZipFile(path) as z:
@@ -440,6 +520,8 @@ def check_file(
         if bad or "META-INF/container.xml" not in names:
             raise _Refused("a damaged EPUB")
         checks.append(f"all {len(names)} parts of the EPUB read back")
+    elif not checks:
+        checks.append("no size or checksum was given, so it may not be whole")
     identity, why = identify(
         work, _file_text(path, link.format), listing=link.format == "epub"
     )
@@ -454,11 +536,6 @@ def check_file(
 # ---------------------------------------------------------------------------
 
 
-def _is_loan(record: dict) -> bool:
-    flag = (record.get("metadata") or {}).get("access-restricted-item")
-    return str(flag).lower() == "true"
-
-
 def _archive_files(link: FileLink) -> list[FileLink]:
     """The readable files of an Internet Archive item, best first."""
     base = f"https://archive.org/download/{link.item}/"
@@ -466,16 +543,16 @@ def _archive_files(link: FileLink) -> list[FileLink]:
         record = _get(f"https://archive.org/metadata/{link.item}").json()
     except (SourceError, ValueError) as exc:
         raise _Refused(f"its file list: {exc}") from None
-    if _is_loan(record):
+    if _is_set((record.get("metadata") or {}).get("access-restricted-item")):
         raise _Refused("loan only")
     found = []
-    for f in record.get("files") or []:
+    for f in _dicts(record.get("files")):
         name, kind = str(f.get("name") or ""), str(f.get("format") or "")
         extension = name.rsplit(".", 1)[-1].lower()
         if (
             extension not in FORMAT_ORDER["book"]
             or "encrypted" in kind.lower()
-            or str(f.get("private")).lower() == "true"
+            or _is_set(f.get("private"))
             or extension == "txt"
             and f.get("source") != "original"
         ):
@@ -564,19 +641,62 @@ def _by_torrent(link: FileLink, format: str) -> tuple[Path, FileLink]:
             [*shlex.split(command), url], stdout=subprocess.PIPE, text=True
         )
         answer = json.loads(run.stdout) if run.returncode == 0 else {}
-    except (OSError, ValueError) as exc:
+        files = _dicts(answer.get("files"))
+    except (OSError, ValueError, AttributeError) as exc:
         raise _Refused(f"the torrent command failed ({type(exc).__name__})") from None
     if not answer.get("complete"):
-        raise _Refused("the torrent did not finish; the same command goes on with it")
+        raise _Refused(
+            f"the torrent did not finish (exit code {run.returncode}); "
+            "the same command goes on with it"
+        )
     listed = {f.url.rsplit("/", 1)[-1]: f for f in _archive_files(link)}
     for name, wanted in listed.items():
         if format and wanted.format != format:
             continue
-        for f in answer.get("files") or []:
+        for f in files:
             path = Path(str(f.get("path")))
             if quote(path.name) == name and path.is_file():
                 return path, wanted
     raise _Refused("the torrent held no file of that format")
+
+
+def _deliver(
+    work: Work, link: FileLink, folder: Path, *, came: Path | None, tried: list
+) -> Obtained:
+    """Bring one file (*came*, if it is on the disk already), check it, and name it."""
+    target = _target(work, link, folder)
+    if target.exists():
+        # (without the size and checksum of this link: it may be another copy)
+        try:
+            identity, checks = check_file(target, work, replace(link, md5=""))
+        except _Refused as exc:
+            raise ObtainError(
+                f"{target.name} is already there and is not right ({exc}): "
+                "move it away and try again",
+                tried,
+            ) from None
+        return Obtained(target, link.source, identity, checks, tried, existed=True)
+    part = _part_path(link, folder)
+    try:
+        # (two runs writing one partial file would make a wrong one of the right size)
+        with job_slot(f"part:{part.resolve()}", max_concurrent=1):
+            if came:
+                shutil.copyfile(came, part)
+                got = {"total": link.size or None, "resumed_from": 0}
+            else:
+                got = fetch_resumable(link.url, part)
+            try:
+                identity, checks = check_file(part, work, link, total=got["total"])
+            except _Refused:
+                _discard_part(part)
+                raise
+            os.replace(part, target)
+            _discard_part(part)
+    except JobLimitExceeded:
+        raise ObtainError("another run is downloading this file now", tried) from None
+    except OSError as exc:
+        raise ObtainError(f"cannot save into {folder}: {exc}", tried) from None
+    return Obtained(target, link.source, identity, checks, tried, got["resumed_from"])
 
 
 def obtain(
@@ -605,7 +725,10 @@ def obtain(
     if work.access not in ("open", "unverified"):
         raise ObtainError("no open copy of it was found")
     folder = Path(folder).expanduser()
-    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ObtainError(f"cannot save into {folder}: {exc.strerror}") from None
     tried: list = []
     by_hand: list = []
 
@@ -616,10 +739,12 @@ def obtain(
             raise ObtainError("none of its copies has a torrent")
     pending = links[:]
     pages = [] if torrent else list(work.open_pages[:_MAX_PAGES])
-    seen = set()
+    seen, silent = set(), set()
     while pending or pages:
         if not pending:
-            pending = _page_link(pages.pop(0), work.kind)
+            page = pages.pop(0)
+            if urlsplit(page).hostname not in silent:
+                pending = _page_link(page, work.kind)
             continue
         link = pending.pop(0)
         if (link.url, link.item) in seen:
@@ -636,45 +761,16 @@ def obtain(
         if on_try:
             on_try(link)
         try:
+            came = None
             if torrent:
                 came, link = _by_torrent(link, format)
-                part = _part_path(link, folder)
-                shutil.copyfile(came, part)
-                got = {"total": link.size or None, "resumed_from": 0}
-            else:
-                target = _target(work, link, folder)
-                if target.exists():
-                    # (without the size and checksum of this link: it may be another copy)
-                    plain = replace(link, md5="")
-                    try:
-                        identity, checks = check_file(target, work, plain)
-                    except _Refused as exc:
-                        raise ObtainError(
-                            f"{target.name} is already there and is not right ({exc}): "
-                            "move it away and try again",
-                            tried,
-                        ) from None
-                    return Obtained(
-                        target, link.source, identity, checks, tried, existed=True
-                    )
-                part = _part_path(link, folder)
-                got = fetch_resumable(link.url, part)
-            try:
-                identity, checks = check_file(part, work, link, total=got["total"])
-            except _Refused:
-                _discard_part(part)
-                raise
+            return _deliver(work, link, folder, came=came, tried=tried)
         except _Refused as exc:
             tried.append((link.source or link.url, str(exc)))
             if str(exc) in ("HTTP 401", "HTTP 403"):
                 by_hand.append(link.url)
-            continue
-        target = _target(work, link, folder)
-        os.replace(part, target)
-        _discard_part(part)
-        return Obtained(
-            target, link.source, identity, checks, tried, got["resumed_from"]
-        )
+            if str(exc).startswith("gave up"):  # do not wait on that server again
+                silent.add(urlsplit(link.url).hostname)
     if not tried:
         what = f"no {format} file" if format else "no file"
         tried.append(("", f"it is listed as open, but with {what} to download"))

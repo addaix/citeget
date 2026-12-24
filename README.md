@@ -128,7 +128,7 @@ It asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project 
 
 When the best match is not open, it prints where to borrow it or buy it. A source that did not answer is named under the list, so a short list is not mistaken for a complete one.
 
-`get` keeps a file only if it is whole (size, checksum when the source has one, pages or EPUB parts that read back) and is not some other work (the title is looked for inside the file). If it cannot tell, for instance a scan with no text, it says so. Interrupted? Run the same command again: it goes on from where it stopped.
+`get` checks each file before it keeps it: its size, its checksum when the source has one, that a PDF's pages can be counted or an EPUB's parts read back, and that the title, DOI or arXiv id stands in it. A file that fails is refused and the next copy tried. What it could not check, for instance the title of a scan with no text, it says. Interrupted? Run the same command again: it goes on from where it stopped.
 
 No key or account is needed. Optional settings: `UNPAYWALL_EMAIL` (Unpaywall is skipped without a contact address), `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `CORE_API_KEY` (higher rate limits), `CITEGET_DATA_DIR` (default `~/.local/share/citeget`) and `CITEGET_TORRENT_COMMAND`, a command that downloads a `.torrent` address given as its last argument and prints JSON (`complete`, `files`), used by `get --torrent` for Internet Archive items.
 

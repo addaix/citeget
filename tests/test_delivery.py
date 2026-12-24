@@ -396,3 +396,126 @@ def test_a_long_title_fits_a_file_name(site, tmp_path):
     work = L.replace(work_with(site, "/t.pdf"), title="潮汐" * 100)
     got = obtain(work, tmp_path)
     assert len(got.path.name.encode()) <= 240 and got.identity == "unconfirmed"
+
+
+@pytest.mark.parametrize("ranges, cut", [(False, 4000), (True, 0)])
+def test_a_download_that_never_gets_further_ends(site, tmp_path, ranges, cut):
+    """No ranges and always dropping halfway; or parts that come back empty."""
+    site.files["/t.pdf"], site.ranges = TIDES, ranges
+    site.cut_after = [4000] + [cut] * 200
+    with pytest.raises(O._Refused, match="gave up"):
+        fetch_resumable(site.url + "/t.pdf", tmp_path / ".x.part")
+    assert len(site.asked) < 12
+
+
+def test_unsized_answers_over_the_ceiling_end(site, tmp_path, monkeypatch):
+    monkeypatch.setenv(netguard.MAX_RESPONSE_BYTES_ENV_VAR, "3000")
+    site.files["/t.pdf"], site.ranges, site.no_length = TIDES, False, True
+    with pytest.raises(O._Refused, match="3,000"):
+        fetch_resumable(site.url + "/t.pdf", tmp_path / ".x.part")
+    assert len(site.asked) < 5
+
+
+def test_a_part_of_another_version_is_never_joined(tmp_path, monkeypatch):
+    """A server that ignores If-Range and goes on with a changed file of equal size."""
+    old, new = b"a" * 90_000, b"b" * 90_000
+    asked = []
+
+    class Reply:
+        def __init__(self, status, headers, body, error=None):
+            self.status_code, self.headers = status, {"ETag": '"new"', **headers}
+            self.body, self.error = body, error
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def iter_content(self, size):
+            yield self.body
+            if self.error:
+                raise self.error
+
+    def get(url, *, headers, **kwargs):
+        asked.append(headers.get("Range"))
+        if len(asked) == 1:
+            first = {"ETag": '"old"', "Content-Length": "90000"}
+            return Reply(200, first, old[:40_000], ConnectionError())
+        if headers.get("Range"):
+            return Reply(206, {"Content-Range": "bytes 40000-89999/90000"}, new[40_000:])
+        return Reply(200, {"Content-Length": "90000"}, new)
+
+    monkeypatch.setattr(O.netguard, "get", get)
+    part = tmp_path / ".x.part"
+    fetch_resumable("https://a.example/t", part, sleep=lambda seconds: None)
+    assert part.read_bytes() == new
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="job slots need flock")
+def test_two_runs_do_not_write_one_partial_file(site, tmp_path):
+    site.files["/t.pdf"] = TIDES
+    work = work_with(site, "/t.pdf")
+    part = O._part_path(work.files[0], tmp_path)
+    with O.job_slot(f"part:{part.resolve()}", max_concurrent=1):
+        with pytest.raises(ObtainError, match="another run"):
+            obtain(work, tmp_path)
+    assert obtain(work, tmp_path).path.exists()
+
+
+FILLER = "a field guide to alpine flowers and mosses " * 10
+
+
+@pytest.mark.parametrize(
+    "work, text, verdict",
+    [
+        (Work("Ion", "Plato", kind="book"), "The Republic, by Plato. Introduction. " + FILLER, "unconfirmed"),
+        (Work("Emma", "Austen", kind="book"), "Persuasion, by Jane Austen: a dilemma " + FILLER, "unconfirmed"),
+        (Work("Emma", "Jane Austen", kind="book"), "EMMA by Jane Austen " + FILLER, "confirmed"),
+        (Work("Tides", "Ann Shore", doi="10.1000/12"), "doi:10.1000/123 " + FILLER, "other"),
+        (Work("Tides", "Ann Shore", doi="10.1000/12"), "doi:10.1000/12. " + FILLER, "confirmed"),
+        (Work("Tides", "Ann Shore", doi="10.1000/12"), FILLER + "\f[3] 10.1000/12", "other"),
+        (Work("Tides", "Ann Shore", arxiv_id="2001.00001"), "arXiv:2001.00001v3 " + FILLER, "confirmed"),
+        (Work("Война и мир", "Лев Толстой", kind="book"), "Лев Толстой. ВОЙНА И МИР " + FILLER, "confirmed"),
+        (Work("Война и мир", "Лев Толстой", kind="book"), FILLER, "unconfirmed"),
+        (Work("红楼梦", "曹雪芹", kind="book"), "红楼梦曹雪芹著第一回", "confirmed"),
+        (Work("Tides", "Ann Shore", kind="book"), "astudyoftidesbyannshorewithnotes", "confirmed"),
+        (Work("Efficient Tides", "Søren Shore"), "Eﬃcient Tides, S. Shore " + FILLER, "confirmed"),
+    ],
+)
+def test_whether_a_text_is_the_work(work, text, verdict):
+    assert O.identify(work, text)[0] == verdict
+
+
+def test_a_russian_epub_is_recognised(site, tmp_path):
+    site.files["/t.epub"] = make_epub("Война и мир", "Лев Толстой")
+    work = work_with(site, "/t.epub", title="Война и мир", authors="Толстой, Лев", kind="book")
+    assert obtain(work, tmp_path).identity == "confirmed"
+
+
+def test_an_encrypted_pdf_is_kept_and_a_cut_one_is_not(site, tmp_path, monkeypatch):
+    monkeypatch.setattr(O, "pdf_page_count", lambda path: None)
+    monkeypatch.setattr(O, "_is_locked_pdf", lambda path: True)
+    site.files["/t.pdf"], site.files["/cut.pdf"] = TIDES, TIDES[:7000]
+    assert "encrypted" in " ".join(obtain(work_with(site, "/t.pdf"), tmp_path).checks)
+    with pytest.raises(ObtainError):
+        obtain(work_with(site, "/cut.pdf"), tmp_path / "b")
+
+
+def test_a_folder_that_is_a_file_is_said_plainly(site, tmp_path):
+    (tmp_path / "taken").write_text("x")
+    with pytest.raises(ObtainError, match="cannot save"):
+        obtain(work_with(site, "/t.pdf"), tmp_path / "taken")
+
+
+def test_a_torrent_never_overwrites_what_is_there(monkeypatch, tmp_path):
+    work = archive_item(monkeypatch, [])
+    link = FileLink("https://a.example/t.pdf", format="pdf", year="1890")
+    came = tmp_path / "came.pdf"
+    came.write_bytes(make_pdf("A Study of Tides by Ann Shore", pad=9000))
+    monkeypatch.setattr(O, "_by_torrent", lambda link_, format: (came, link))
+    there = O._target(work, link, tmp_path / "out")
+    there.parent.mkdir()
+    there.write_bytes(TIDES)
+    assert obtain(work, tmp_path / "out", torrent=True).existed
+    assert there.read_bytes() == TIDES
