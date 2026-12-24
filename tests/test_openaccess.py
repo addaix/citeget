@@ -328,6 +328,10 @@ def test_files_put_a_reading_format_first():
         ),
         ({"access-restricted-item": ["true"], "year": 1890}, "closed"),
         ({}, "unverified"),
+        ({"year": 1890, "licenseurl": "http://rightsstatements.org/vocab/InC/1.0/"}, "unverified"),
+        ({"collection": ["gutenberg"], "possible-copyright-status": "Copyrighted"}, "unverified"),
+        ({"year": 1890, "possible-copyright-status": "IN_COPYRIGHT - DO NOT COPY"}, "unverified"),
+        ({"collection": ["gutenberg"]}, "open"),
     ],
 )
 def test_a_library_item_is_open_only_when_its_record_says_it_is_free(record, access):
@@ -371,7 +375,7 @@ def test_what_counts_as_one_work(a, b, one):
 
 def test_odd_rows_of_a_source_are_left_out(web, monkeypatch):
     good = Work("Tides", "Ann Shore")
-    odd = [None, Work(["Tides"], "Ann Shore"), Work("Tides", None), Work("")]
+    odd = [None, Work(["Tides"], "Ann Shore"), Work("Tides", None), Work(""), Work("Tides", isbns=None)]
     assert ask(monkeypatch, "tides shore", *odd, good).works == [good]
     monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: None)
     assert lookup("tides shore", sources=["Test"]).works == []
@@ -411,3 +415,19 @@ def test_results_are_shown_even_if_they_cannot_be_kept(web, monkeypatch, capsys)
     monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [Work("Tides", "Ann Shore")])
     cli.lookup("tides shore", source="Test")
     assert "Tides — Ann Shore" in capsys.readouterr().out
+
+
+def test_an_arxiv_id_answered_with_the_published_record_is_kept(web):
+    web.answers["api.openalex.org"] = Answer(OPENALEX["results"][0])
+    (work,) = lookup("arXiv:2001.00001", sources=["OpenAlex"]).works
+    assert (work.arxiv_id, work.doi) == ("2001.00001", "10.1234/tides")
+
+
+def test_a_preprint_does_not_join_two_published_works():
+    rows = [Work("Tides", "Ann Shore", doi=d) for d in ("10.1101/p", "10.1/a", "10.1/b")]
+    assert [w.doi for w in merge_works(rows)] == ["10.1/a", "10.1/b"]
+
+
+def test_a_book_with_a_second_doi_is_one_book():
+    rows = [Work("Tides", "Ann Shore", doi=d, kind="book") for d in ("10.1/a", "10.26530/b")]
+    assert len(merge_works(rows)) == 1

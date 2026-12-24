@@ -443,7 +443,12 @@ def identify(work: Work, text: str, *, listing: bool = False) -> tuple[str, str]
 
     def stands(word: str) -> bool:
         loose = len(word) >= _LONG_WORD or _NO_SPACES.search(word)
-        return word in tokens or word in lines or bool(loose) and word in letters
+        return (
+            word in tokens
+            or (len(word) > 3 and word in lines)
+            or bool(loose)
+            and word in letters
+        )
 
     names = _surnames(work.authors)
     author = any(map(stands, names))
@@ -451,7 +456,12 @@ def identify(work: Work, text: str, *, listing: bool = False) -> tuple[str, str]
         return "confirmed", "its title" + (
             " and author are" if author else " is"
         ) + " in the file"
-    if abs(_latin_share(work.title) - _latin_share(folded)) > 0.5:
+    if any(map(_NO_SPACES.search, wanted)):  # (simplified or traditional, say)
+        return "unconfirmed", "the title was not found in the file as it is written"
+    if (
+        any(c.isalpha() for c in work.title)
+        and abs(_latin_share(work.title) - _latin_share(folded)) > 0.5
+    ):
         return "unconfirmed", "the file is in another script than the title"
     share = sum(word in letters for word in wanted) / len(wanted)
     if share < _TITLE_ABSENT and (listing or len(letters) >= _ENOUGH_TEXT):
@@ -678,7 +688,8 @@ def _deliver(
         return Obtained(target, link.source, identity, checks, tried, existed=True)
     part = _part_path(link, folder)
     try:
-        # (two runs writing one partial file would make a wrong one of the right size)
+        # (two runs writing one partial file would make a wrong one of the right size;
+        # on Windows nothing holds the second one back)
         with job_slot(f"part:{part.resolve()}", max_concurrent=1):
             if came:
                 shutil.copyfile(came, part)

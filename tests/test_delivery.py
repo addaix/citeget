@@ -480,6 +480,9 @@ FILLER = "a field guide to alpine flowers and mosses " * 10
         (Work("Война и мир", "Лев Толстой", kind="book"), FILLER, "unconfirmed"),
         (Work("红楼梦", "曹雪芹", kind="book"), "红楼梦曹雪芹著第一回", "confirmed"),
         (Work("Tides", "Ann Shore", kind="book"), "astudyoftidesbyannshorewithnotes", "confirmed"),
+        (Work("1984", "George Orwell", kind="book"), FILLER, "other"),
+        (Work("Ion", "Plato", kind="book"), "Plato. internationalization " + FILLER, "unconfirmed"),
+        (Work("战争与和平", "", kind="book"), "戰爭與和平" * 50, "unconfirmed"),
         (Work("Efficient Tides", "Søren Shore"), "Eﬃcient Tides, S. Shore " + FILLER, "confirmed"),
     ],
 )

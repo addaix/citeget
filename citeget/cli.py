@@ -638,6 +638,8 @@ def lookup(
         from dataclasses import asdict
 
         print(json_.dumps(asdict(found), indent=2, ensure_ascii=False))
+        if not found.works:
+            raise SystemExit(1)
         return
     if not found.works:
         silent = " by the sources that answered" if found.problems else ""

@@ -381,6 +381,14 @@ def _openalex_work(w: dict, *, source: str) -> Work:
     )
 
 
+def _named(query: Query, work: Work) -> Work:
+    """*work* under the identifier it was looked up by: a source may answer an arXiv
+    id with the record of the published version, which names only its own DOI."""
+    if query.doi:
+        return replace(work, doi=query.doi)
+    return replace(work, arxiv_id=query.arxiv_id) if query.arxiv_id else work
+
+
 def _openalex_params(**params) -> dict:
     key = os.environ.get("OPENALEX_API_KEY", "").strip()
     return {"select": _OPENALEX_FIELDS, **params, **({"api_key": key} if key else {})}
@@ -395,7 +403,7 @@ def openalex(query: Query, limit: int) -> list[Work]:
             params=_openalex_params(),
             missing_ok=True,
         )
-        return [_openalex_work(w, source="OpenAlex")] if w else []
+        return [_named(query, _openalex_work(w, source="OpenAlex"))] if w else []
     if query.isbn:
         return []  # OpenAlex cannot be asked by ISBN; lookup() asks again by title
     params = _openalex_params(search=query.text, per_page=limit)
@@ -562,7 +570,7 @@ def semantic_scholar(query: Query, limit: int) -> list[Work]:
                 page=_https(p.get("url")),
             )
         )
-    return works
+    return [_named(query, w) for w in works]
 
 
 def core(query: Query, limit: int) -> list[Work]:
@@ -735,7 +743,15 @@ _US_TERM = 95
 #: of the opposite, such as rightsstatements.org's "In Copyright".
 _FREE_LICENSE = re.compile(
     r"https?://(?:www\.)?(?:creativecommons\.org/(?:licenses|publicdomain)/"
-    r"|rightsstatements\.org/(?:vocab|page)/(?:NoC-US|NKC)/)",
+    r"|rightsstatements\.org/(?:vocab|page)/(?:NoC-US|NKC)/|gutenberg\.org/)",
+    re.I,
+)
+
+
+#: The same for the copyright field, which is free text: whatever else it says
+#: ("In copyright", "Copyrighted"...) does not make an item open.
+_FREE_STATUS = re.compile(
+    r"\s*(?:not[ _-]in[ _-]copyright|public[ _-]domain|no[ _-]known[ _-]copyright)",
     re.I,
 )
 
@@ -767,23 +783,21 @@ def _ia_access(doc: dict) -> tuple[str, str]:
         return "closed", "on archive.org only for readers with print disabilities"
     if not collections & IA_LIBRARY_COLLECTIONS:
         return "unverified", "uploaded by a member of the public; rights not checked"
-    status = {
-        str(s).strip().upper().replace(" ", "_")
-        for s in _as_list(doc.get("possible-copyright-status"))
-    }
-    if status - {"NOT_IN_COPYRIGHT", "PUBLIC_DOMAIN"} and any(
-        "IN_COPYRIGHT" in s and "NOT" not in s for s in status
-    ):
-        return "unverified", "marked in copyright by the library"
+    # What speaks against it comes first: a reprint often carries the original year.
+    licenses = [str(u) for u in _as_list(doc.get("licenseurl"))]
+    if not all(map(_FREE_LICENSE.match, licenses)):
+        return "unverified", "its licence field does not say that it is free"
+    status = [str(s) for s in _as_list(doc.get("possible-copyright-status"))]
+    if not all(map(_FREE_STATUS.match, status)):
+        return "unverified", "its copyright field does not say that it is free"
     year = re.match(r"\d{4}", str(doc.get("year") or ""))
     if year and int(year.group(0)) < date.today().year - _US_TERM:
         return "open", "public domain in the USA by age"
-    if status & {"NOT_IN_COPYRIGHT", "PUBLIC_DOMAIN"}:
+    if status:
         return "open", "marked not in copyright by the library"
     if "gutenberg" in collections:
         return "open", "public domain in the USA"
-    licenses = [str(u) for u in _as_list(doc.get("licenseurl"))]
-    if licenses and all(map(_FREE_LICENSE.match, licenses)):
+    if licenses:
         return "open", licenses[0]
     return "unverified", "the item does not say that it is free"
 
@@ -1044,8 +1058,10 @@ def _same_work(a: Work, b: Work) -> bool:
     if a.kind != b.kind or _words(a.title) != _words(b.title):
         return False
     if (
-        a.doi
+        a.kind == "article"  # (a book often has a DOI per publisher and library)
+        and a.doi
         and b.doi
+        and a.doi != b.doi
         and not (_PREPRINT_DOI.match(a.doi) or _PREPRINT_DOI.match(b.doi))
     ):
         return False  # two "Editorial"s by one person are two works
@@ -1080,7 +1096,12 @@ def _merge_two(a: Work, b: Work) -> Work:
         best,
         authors=best.authors or other.authors,
         year=min(filter(None, (a.year, b.year)), default=""),
-        doi=a.doi or b.doi,
+        # (the published one: a preprint's would go on to match other works)
+        doi=min(
+            filter(None, (a.doi, b.doi)),
+            key=lambda d: bool(_PREPRINT_DOI.match(d)),
+            default="",
+        ),
         arxiv_id=a.arxiv_id or b.arxiv_id,
         isbns=tuple(dict.fromkeys(a.isbns + b.isbns)),
         files=tuple(sorted(files, key=_file_rank(best.kind))),
@@ -1134,6 +1155,10 @@ def _is_sound(row) -> bool:
         and bool(row.title)
         and row.access in ACCESS_ORDER
         and row.kind in FORMAT_ORDER
+        and all(
+            isinstance(getattr(row, name), tuple)
+            for name in ("isbns", "files", "sources", "open_pages")
+        )
         and all(isinstance(f, FileLink) for f in row.files)
     )
 
