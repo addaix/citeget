@@ -726,12 +726,15 @@ def drop_junk_lines(markdown: str) -> str:
 
     Fenced code blocks are left alone. Blank lines are kept (they separate paragraphs).
     A thematic break (``***``, ``---``, ``* * *``) standing alone between two paragraphs is a
-    scene break, and is kept.
+    scene break, and is kept. So is the ``| --- | --- |`` row under the header of a table with
+    two or more columns, without which it is no table.
 
     >>> drop_junk_lines("| hello |\\n| --- |\\n* \\n\\ntext")
     'hello\\n\\ntext'
     >>> drop_junk_lines("one\\n\\n***\\n\\ntwo")
     'one\\n\\n***\\n\\ntwo'
+    >>> drop_junk_lines("| a | b |\\n| --- | --- |\\n| 1 | 2 |")
+    '| a | b |\\n| --- | --- |\\n| 1 | 2 |'
     """
     out, in_fence = [], False
     lines = markdown.split("\n")
@@ -742,7 +745,7 @@ def drop_junk_lines(markdown: str) -> str:
             continue
         if not in_fence and line.strip():
             if _JUNK_LINE_RE.match(line):
-                if not _is_scene_break(lines, i):
+                if not (_is_scene_break(lines, i) or _is_table_head(lines, i)):
                     continue
                 out.append(line)
                 continue
@@ -751,6 +754,51 @@ def drop_junk_lines(markdown: str) -> str:
                 line = s.strip("|").strip()
         out.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
+
+
+_DELIMITER_CELL_RE = re.compile(r"\s*:?-+:?\s*")
+_CELL_BORDER_RE = re.compile(r"(?<!\\)\|")
+
+
+_LIST_MARKER_RE = re.compile(r"(?:[*+-]|\d{1,9}[.)])\s+(?=\|)")
+
+
+def _cells(row: str) -> list[str]:
+    """The cells of a Markdown table row; ``[]`` for a line that is no row.
+
+    A table can open a list item: the marker is not a cell.
+
+    >>> _cells("| a | b |"), _cells("a | b"), _cells("text")
+    ([' a ', ' b '], ['a ', ' b'], [])
+    """
+    row = row.strip()
+    marker = _LIST_MARKER_RE.match(row)
+    cells = _CELL_BORDER_RE.split(row[marker.end() :] if marker else row)
+    if len(cells) == 1:
+        return []
+    return cells[cells[0] == "" : len(cells) - (cells[-1] == "")]
+
+
+def _is_table_head(lines: list[str], i: int) -> bool:
+    """The delimiter row of a table with two or more columns, or the empty header above it."""
+
+    def content(j: int) -> bool:
+        return j < len(lines) and not _JUNK_LINE_RE.match(lines[j])
+
+    def head(j: int) -> bool:
+        """Whether line *j* is a header and line *j + 1* its delimiter row."""
+        if not 0 <= j < len(lines) - 1:
+            return False
+        header, delimiter = _cells(lines[j]), _cells(lines[j + 1])
+        return (
+            len(header) == len(delimiter) >= 2
+            and all(map(_DELIMITER_CELL_RE.fullmatch, delimiter))
+            and not all(map(_DELIMITER_CELL_RE.fullmatch, header))
+            # an empty header stands only over a row that says something
+            and (any(c.strip() for c in header) or content(j + 2))
+        )
+
+    return head(i - 1) or head(i)
 
 
 _THEMATIC_BREAK_RE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")

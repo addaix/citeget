@@ -15,6 +15,7 @@ The query strategy for libgen searches:
 
 import contextlib
 import re
+import unicodedata
 import os
 import time
 import logging
@@ -108,7 +109,7 @@ def check_existing_downloads(
         # regardless of extension (citeget may have saved as .epub/.mobi/etc).
         found = None
         for ext in _KNOWN_EXTENSIONS:
-            candidate = base.with_suffix(ext)
+            candidate = _with_extension(base, ext)
             if candidate.exists() and candidate.stat().st_size > 1000:
                 found = candidate
                 break
@@ -532,6 +533,18 @@ def _try_convert_to_pdf(src: Path, target_pdf: Path) -> Optional[Path]:
     return target_pdf
 
 
+def _with_extension(base: Path, ext: str) -> Path:
+    """*base* with *ext* added to its whole name.
+
+    ``Path.with_suffix`` would take what follows the last dot of the name for an
+    extension and replace it, and names here hold dots ("Smith et al., 2020").
+
+    >>> _with_extension(Path("Tides (Smith et al., 2020)"), ".pdf").name
+    'Tides (Smith et al., 2020).pdf'
+    """
+    return base.with_name(base.name + ext)
+
+
 def _finalize_acquired_file(
     written_path: Path,
     *,
@@ -565,11 +578,11 @@ def _finalize_acquired_file(
             written_path.unlink()
         return None
 
-    base = (target_base or written_path).with_suffix("")
+    base = target_base or written_path.with_suffix("")
 
     # Optional conversion to PDF.
     if convert_to_pdf and real_ext != ".pdf":
-        pdf_target = base.with_suffix(".pdf")
+        pdf_target = _with_extension(base, ".pdf")
         converted = _try_convert_to_pdf(written_path, pdf_target)
         if converted is not None:
             # Remove the native source, unless it happens to be the target
@@ -580,7 +593,7 @@ def _finalize_acquired_file(
             return converted
         # Fall through to native-format save if conversion didn't happen.
 
-    final_path = base.with_suffix(real_ext)
+    final_path = _with_extension(base, real_ext)
     if final_path == written_path:
         return final_path
     # Replace a stale file that might share the final path.
@@ -631,21 +644,84 @@ def _make_ref_basename(ref: Reference) -> str:
 # Minimum ``_match_result_to_ref`` score for a libgen result to be worth
 # downloading at all. Below this the result is about something else.
 _MATCH_THRESHOLD = 0.4
+# More than this share of the shorter title's words must be in the other one. Of the
+# shorter, because a catalogue may leave a subtitle out, or add a series and an edition.
+_TITLE_OVERLAP = 0.5
+# What sets a subtitle, an edition or a series apart from the main title.
+_SUBTITLE_RE = re.compile(r"[:：;(（]|\s[-–—]\s|[.,]\s")
+# Scripts written without spaces: a run of them is searched for, not compared.
+_UNSPACED_RE = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff]")
+
+
+def _title_words(text: str) -> list[str]:
+    """The words of *text* in lower case, without accents.
+
+    >>> _title_words("Études, 2nd ed.")
+    ['etudes', '2nd', 'ed']
+    """
+    folded = unicodedata.normalize("NFKD", text.lower())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return re.findall(r"\w+", folded)
+
+
+def _is_in(title: str, text: str) -> bool:
+    """Whether *text* has most of the words of *title*.
+
+    Small words ("of", "the"), single letters and numbers count only in a title made
+    of nothing else.
+
+    >>> _is_in("Tides of the coast, 2nd ed.", "Moreau, L. (2014). Tides of the coast.")
+    True
+    >>> _is_in("A history of bread", "A history of salt")
+    False
+    """
+    from citeget.rank import TITLE_STOPWORDS
+
+    words, there = set(_title_words(title)), _title_words(text)
+    telling = {
+        w
+        for w in words
+        if len(w) > 1 and not w[0].isdigit() and w not in TITLE_STOPWORDS
+    }
+    words, joined = telling or words, " ".join(there)
+    there = set(there)
+    found = [w for w in words if w in there or (_UNSPACED_RE.search(w) and w in joined)]
+    return bool(words) and len(found) / len(words) > _TITLE_OVERLAP
+
+
+def _same_title(ref: Reference, title: str) -> bool:
+    """Whether *title* can be that of the work *ref* cites.
+
+    A reference whose title could not be read (most unquoted ones) is searched for
+    *title* as a whole, for one side of its colon (a series, or a subtitle), or for what
+    stands before a subtitle, an edition or a parenthesis.
+    """
+    if ref.title:
+        return _is_in(title, ref.title) or _is_in(ref.title, title)
+    if not re.search(r"[^\W\d_]", title):  # a number: it may be the year, or a page
+        return False
+    parts = [part for part in title.split(":") if len(_title_words(part)) > 1]
+    main = _SUBTITLE_RE.split(title, maxsplit=1)[0]
+    if set(re.findall(r"[^\W\d_]+", main.lower())) - set(_title_words(ref.authors)):
+        parts.append(main)  # one word is enough, unless it is an author's name
+    return any(_is_in(part, ref.raw) for part in [title, *parts])
 
 
 def _match_result_to_ref(result: dict, ref: Reference) -> float:
-    """Score how well a libgen result matches a reference (0-1)."""
+    """Score how well a libgen result matches a reference (0-1).
+
+    0 unless the titles agree: an author and a year fit any of the author's works
+    of that year.
+    """
     score = 0.0
 
-    ref_title_lower = ref.title.lower()
-    result_title_lower = result.get("title", "").lower()
-
-    if not result_title_lower:
+    result_title = result.get("title", "")
+    if not result_title or not _same_title(ref, result_title):
         return 0.0
 
     # Title similarity
-    ref_words = set(re.findall(r"\w+", ref_title_lower))
-    result_words = set(re.findall(r"\w+", result_title_lower))
+    ref_words = set(_title_words(ref.title))
+    result_words = set(_title_words(result_title))
 
     if ref_words and result_words:
         overlap = len(ref_words & result_words)
@@ -1104,7 +1180,7 @@ def acquire_reference(
 
     # Skip if already exists (under any known extension)
     for ext in _KNOWN_EXTENSIONS:
-        candidate = target_base.with_suffix(ext)
+        candidate = _with_extension(target_base, ext)
         if candidate.exists() and candidate.stat().st_size > 1000:
             return AcquisitionResult(
                 reference=ref,
@@ -1115,9 +1191,9 @@ def acquire_reference(
 
     # Strategies/downloaders write to this tentative ``filepath`` (``.pdf``
     # extension). After a successful download the finalizer below moves it
-    # to target_base.with_suffix(<detected_ext>) — or (if convert_to_pdf)
+    # to target_base plus the detected extension — or (if convert_to_pdf)
     # converts it to a real PDF at that name.
-    filepath = target_base.with_suffix(".pdf")
+    filepath = _with_extension(target_base, ".pdf")
 
     def _success(path: str | Path, method: str) -> AcquisitionResult:
         """Finalize a freshly-downloaded file to its correct extension and
