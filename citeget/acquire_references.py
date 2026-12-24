@@ -89,18 +89,6 @@ def resolve_work_dir(
     )
 
 
-def _with_extension(base: Path, ext: str) -> Path:
-    """*base* with *ext* added to its whole name.
-
-    ``Path.with_suffix`` would take what follows the last dot of the name for an
-    extension and replace it, and names here hold dots ("Smith et al., 2020").
-
-    >>> _with_extension(Path("Tides (Smith et al., 2020)"), ".pdf").name
-    'Tides (Smith et al., 2020).pdf'
-    """
-    return base.with_name(base.name + ext)
-
-
 def check_existing_downloads(
     references: list,
     download_dir: str | Path,
@@ -181,92 +169,12 @@ _SINGLE_QUOTED_TITLE = re.compile(r"(?<!\w)['\u2018](.+?)['\u2019](?!\w)")
 _BY_AUTHOR = re.compile(r"[\s,.]*\bby\s+(.+?)\s*(?:,\s*(?:19|20)\d{2})?\s*\.?\s*$")
 
 
-#: The year that leads an unquoted title: ``(2020).`` (APA), ``(2020)`` (Harvard) or
-#: ``. 2020.`` (author-date).
-_YEAR_BEFORE_TITLE = re.compile(
-    r"\(((?:19|20)\d{2})[a-z]?(?:,[^()]{0,40})?\)[.,:]?(?=\s)"
-    r"|(?<=\.\s)((?:19|20)\d{2})[a-z]?\.(?=\s)"
-)
-#: What follows a year without being a title: pages, a volume, a link, a medium.
-_NOT_A_TITLE = re.compile(
-    r"(?:pp?|vols?|nos?|eds?|doi|isbn|https?|available|retrieved|accessed|in press)\b"
-    r"|\d+\s*(?:pp?|pages)\b|(?:web|print|online|e-?book|paperback|hardcover)\W*$",
-    re.I,
-)
-#: Abbreviations whose full stop does not end a title.
-_ABBREVIATIONS = frozenset(
-    "st dr mr mrs ms prof jr sr vs vol vols no nos ed eds pt ch fig approx ca etc".split()
-)
-
-
-def _reads_as_authors(text: str) -> bool:
-    """Whether *text* can be the author list that opens a reference.
-
-    Names only, in one sentence: every word is capitalised, but for particles and
-    "and" / "et al.".
-
-    >>> _reads_as_authors("Moreau, L., van der Berg, K., & Finch, A."), _reads_as_authors("Tide Office.")
-    (True, True)
-    >>> _reads_as_authors("The bridge opened"), _reads_as_authors("Moreau, Lea. Tides. Harbour Press.")
-    (False, False)
-    """
-    from citeget.names import _NAME_PARTICLES
-
-    words = re.findall(r"[^\W_][\w'\u2019-]*", text)
-    small = _NAME_PARTICLES | {"and", "et", "eds"}
-    return (
-        bool(words)
-        and not any(w[0].isdigit() or (w[0].islower() and w not in small) for w in words)
-        and not re.search(r"[^\W\d_]{3,}\.\s+[^\W\d_]{2,}", text)
-    )
-
-
-def _first_sentence(text: str) -> str:
-    """*text* up to the full stop, ``?`` or ``!`` that ends its first sentence.
-
-    >>> _first_sentence("U.S. policy on tides, vol. 2. Harbour Press.")
-    'U.S. policy on tides, vol. 2'
-    """
-    for end in re.finditer(r"[.?!](?=\s|$)", text):
-        if end.group() != ".":
-            return text[: end.end()]
-        word = re.split(r"[\s(]", text[max(0, end.start() - 20) : end.start()])[-1]
-        initials = re.fullmatch(r"(?:[^\W\d_]\.)*[^\W\d_]", word)
-        if not initials and word.lower() not in _ABBREVIATIONS:
-            return text[: end.start()]
-    return text
-
-
-def _unquoted_title(body: str) -> tuple[str, str, str, str] | None:
-    """``(title, author block, year, what follows)`` of a reference whose title follows the year.
-
-    ``None`` when what precedes the year is no author list, or what follows it is no
-    title: a wrong title spoils the search and the file name.
-    """
-    year = _YEAR_BEFORE_TITLE.search(body)
-    if not year:
-        return None
-    block = re.sub(r"^\d{1,4}[.)]\s+", "", body[: year.start()]).strip()
-    if not _reads_as_authors(block):
-        return None
-    if year[2] and "," not in block:  # "Harbour Press. 2014." is an imprint
-        return None
-    rest = re.split(r"https?://", body[year.end() :], maxsplit=1)[0].strip()
-    italic = re.match(r"\*([^*]+)\*", rest)
-    title = italic[1] if italic else _first_sentence(rest)
-    title, after = title.strip(" ."), rest[italic.end() if italic else len(title) :]
-    if not title or title[0].islower() or _NOT_A_TITLE.match(title):
-        return None
-    return title, block, year[1] or year[2], after
-
-
 def parse_reference(text: str, number: int = 0) -> Reference:
     """Parse a reference string into a Reference object.
 
     Handles formats like:
         [1] A. Author, "Title," in *Venue*, year. URL
         A. Author, "Title," Venue, vol. X, pp. Y-Z, year.
-        Author, A. (year). Title. Venue.
     """
     raw = text.strip()
 
@@ -292,15 +200,12 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         # Short citations often single-quote the title: ron chernow 'hamilton'.
         # The quote must open a word and close one, so apostrophes don't match.
         title_match = _SINGLE_QUOTED_TITLE.search(raw_body)
-    unquoted = None if title_match else _unquoted_title(raw_body)
     if title_match:
         title = title_match.group(1).rstrip(",").strip()
-    elif unquoted:
-        title = unquoted[0]
 
     # Extract year
-    year = unquoted[2] if unquoted else ""
-    year_match = None if year else re.search(r"\b((?:19|20)\d{2})\b", raw_body)
+    year = ""
+    year_match = re.search(r"\b((?:19|20)\d{2})\b", raw_body)
     if year_match:
         year = year_match.group(1)
 
@@ -313,8 +218,6 @@ def parse_reference(text: str, number: int = 0) -> Reference:
             by_match = _BY_AUTHOR.match(raw_body[title_match.end() :])
             if by_match:
                 authors = by_match.group(1).strip()
-    elif unquoted:
-        authors = unquoted[1].split(",")[0].strip().rstrip(".")
     else:
         # Fallback: take everything before first comma-separated chunk with year
         parts = raw_body.split(",")
@@ -323,8 +226,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
 
     # Extract venue — between title and year, typically in *Venue* or plain
     venue = ""
-    # ... and after an italic title, not the title itself
-    venue_match = re.search(r"\*(.+?)\*", unquoted[3] if unquoted else raw_body)
+    venue_match = re.search(r"\*(.+?)\*", raw_body)
     if venue_match:
         venue = venue_match.group(1)
 
@@ -631,6 +533,18 @@ def _try_convert_to_pdf(src: Path, target_pdf: Path) -> Optional[Path]:
     return target_pdf
 
 
+def _with_extension(base: Path, ext: str) -> Path:
+    """*base* with *ext* added to its whole name.
+
+    ``Path.with_suffix`` would take what follows the last dot of the name for an
+    extension and replace it, and names here hold dots ("Smith et al., 2020").
+
+    >>> _with_extension(Path("Tides (Smith et al., 2020)"), ".pdf").name
+    'Tides (Smith et al., 2020).pdf'
+    """
+    return base.with_name(base.name + ext)
+
+
 def _finalize_acquired_file(
     written_path: Path,
     *,
@@ -691,18 +605,13 @@ def _finalize_acquired_file(
     return final_path
 
 
-#: Longest base name in bytes: 255 is the usual limit, less room for an extension.
-_MAX_NAME_BYTES = 240
-
-
 def _sanitize_filename(name: str, max_length: int = 150) -> str:
     """Make a string safe for use as a filename."""
     name = re.sub(r'[<>:"/\\|?*]', "_", name)
     name = re.sub(r"\s+", " ", name).strip()
     if len(name) > max_length:
         name = name[:max_length]
-    # Most file systems count bytes: a letter outside ASCII takes two to four.
-    return name.encode()[:_MAX_NAME_BYTES].decode(errors="ignore")
+    return name
 
 
 def _make_ref_basename(ref: Reference) -> str:
@@ -735,62 +644,83 @@ def _make_ref_basename(ref: Reference) -> str:
 # Minimum ``_match_result_to_ref`` score for a libgen result to be worth
 # downloading at all. Below this the result is about something else.
 _MATCH_THRESHOLD = 0.4
-# Share of the shorter title's words that both titles must have. Of the shorter one,
-# because a catalogue may leave a subtitle out, or add a series and an edition.
-_MIN_TITLE_OVERLAP = 0.5
+# More than this share of the shorter title's words must be in the other one. Of the
+# shorter, because a catalogue may leave a subtitle out, or add a series and an edition.
+_TITLE_OVERLAP = 0.5
+# Scripts written without spaces: a run of them is searched for, not compared.
+_UNSPACED_RE = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff]")
 
 
 def _title_words(text: str) -> list[str]:
-    """The words of *text* in lower case, without accents."""
+    """The words of *text* in lower case, without accents.
+
+    >>> _title_words("Études, 2nd ed.")
+    ['etudes', '2nd', 'ed']
+    """
     folded = unicodedata.normalize("NFKD", text.lower())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
     return re.findall(r"\w+", folded)
 
 
-def _titles_overlap(ref_words: set, result_words: set) -> bool:
-    """Whether two titles, as sets of words, can name the same work.
+def _is_in(title: str, text: str) -> bool:
+    """Whether *text* has most of the words of *title*.
 
-    Small words ("of", "the") and single letters count only in a title made of
-    nothing else.
+    Small words ("of", "the"), single letters and numbers count only in a title made
+    of nothing else.
+
+    >>> _is_in("Tides of the coast, 2nd ed.", "Moreau, L. (2014). Tides of the coast.")
+    True
+    >>> _is_in("A history of bread", "A history of salt")
+    False
     """
     from citeget.rank import TITLE_STOPWORDS
 
-    def telling(words: set) -> set:
-        return {w for w in words if len(w) > 1 and w not in TITLE_STOPWORDS} or words
+    words, there = set(_title_words(title)), _title_words(text)
+    telling = {
+        w
+        for w in words
+        if len(w) > 1 and not w[0].isdigit() and w not in TITLE_STOPWORDS
+    }
+    words, joined = telling or words, " ".join(there)
+    there = set(there)
+    found = [w for w in words if w in there or (_UNSPACED_RE.search(w) and w in joined)]
+    return bool(words) and len(found) / len(words) > _TITLE_OVERLAP
 
-    a, b = telling(ref_words), telling(result_words)
-    return bool(a & b) and len(a & b) / min(len(a), len(b)) >= _MIN_TITLE_OVERLAP
 
+def _same_title(ref: Reference, title: str) -> bool:
+    """Whether *title* can be that of the work *ref* cites.
 
-def _names_title(raw: str, title: str) -> bool:
-    """Whether the reference as written has *title* in it, up to a subtitle or edition."""
-    main = _title_words(re.split(r"[:(\[]", title, maxsplit=1)[0]) or _title_words(title)
-    return bool(main) and f" {' '.join(main)} " in f" {' '.join(_title_words(raw))} "
+    A reference whose title could not be read (most unquoted ones) is searched for
+    *title* as a whole, or for one side of its colon: a series, or a subtitle.
+    """
+    if ref.title:
+        return _is_in(title, ref.title) or _is_in(ref.title, title)
+    if not re.search(r"[^\W\d_]", title):  # a number: it may be the year, or a page
+        return False
+    parts = [part for part in title.split(":") if len(_title_words(part)) > 1]
+    return any(_is_in(part, ref.raw) for part in [title, *parts])
 
 
 def _match_result_to_ref(result: dict, ref: Reference) -> float:
     """Score how well a libgen result matches a reference (0-1).
 
-    0 unless the titles overlap: an author and a year fit any of the author's
-    works of that year. Where the reference's title could not be read, the
-    result's must stand in the reference as written.
+    0 unless the titles agree: an author and a year fit any of the author's works
+    of that year.
     """
     score = 0.0
 
     result_title = result.get("title", "")
-    if not result_title:
+    if not result_title or not _same_title(ref, result_title):
         return 0.0
 
     # Title similarity
     ref_words = set(_title_words(ref.title))
     result_words = set(_title_words(result_title))
 
-    if ref_words:
-        if not _titles_overlap(ref_words, result_words):
-            return 0.0
-        score += len(ref_words & result_words) / len(ref_words) * 0.6
-    elif not _names_title(ref.raw, result_title):
-        return 0.0
+    if ref_words and result_words:
+        overlap = len(ref_words & result_words)
+        title_score = overlap / max(len(ref_words), 1)
+        score += title_score * 0.6
 
     # Author match
     if ref.authors and result.get("authors"):

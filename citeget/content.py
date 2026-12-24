@@ -760,7 +760,7 @@ _DELIMITER_CELL_RE = re.compile(r"\s*:?-+:?\s*")
 _CELL_BORDER_RE = re.compile(r"(?<!\\)\|")
 
 
-_LIST_MARKER_RE = re.compile(r"\s*(?:[*+-]|\d{1,9}[.)])\s+(?=\|)")
+_LIST_MARKER_RE = re.compile(r"(?:[*+-]|\d{1,9}[.)])\s+(?=\|)")
 
 
 def _cells(row: str) -> list[str]:
@@ -771,7 +771,9 @@ def _cells(row: str) -> list[str]:
     >>> _cells("| a | b |"), _cells("a | b"), _cells("text")
     ([' a ', ' b '], ['a ', ' b'], [])
     """
-    cells = _CELL_BORDER_RE.split(_LIST_MARKER_RE.sub("", row, count=1).strip())
+    row = row.strip()
+    marker = _LIST_MARKER_RE.match(row)
+    cells = _CELL_BORDER_RE.split(row[marker.end() :] if marker else row)
     if len(cells) == 1:
         return []
     return cells[cells[0] == "" : len(cells) - (cells[-1] == "")]

@@ -8,7 +8,7 @@
 ### Fixed
 - **Data tables survive the clean-up of a fetched page.** The `| --- | --- |` row under a header of two or more columns is kept, so the table stays a table.
 - **Acquired files keep their whole name.** `Title (Smith et al., 2020)` is saved as `Title (Smith et al., 2020).pdf`; it was cut at the last dot, to `Title (Smith et al.pdf`, where two works could share one file. A file saved under the short name is no longer recognised as already there: rename it, or it is fetched again.
-- **A search result must share the title to count as a match.** Author and year alone were enough before. `parse_reference` now also reads an unquoted title that follows the year (APA and author-date styles), so those references are searched, named and matched by title. Where the title cannot be read, the result's title must stand in the reference as written.
+- **A search result must share the title to count as a match.** Author and year alone were enough before, so another work by the same author could be downloaded as the one cited. Where a reference's title cannot be read (most unquoted ones), the result's title is looked for in the reference as written.
 - **`fetch` no longer takes one URL's PDF for another's across runs** (#32). PDFs and `prefer="original"` files record their URL in a hidden, append-only `.citeget-sources.jsonl` in the output folder, so two URLs whose files infer the same name get two files, and a re-run skips both. A file saved by an older citeget, with no record, is still trusted as the URL's that first asks for it, and is recorded then.
 
 ### Changed
