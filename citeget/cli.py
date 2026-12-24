@@ -538,6 +538,184 @@ def shelf(*, open: bool = False, open_max: int = 5, site: str = "", path: str = 
         print(f"Opened {len(opened)} (newest first) in your browser.")
 
 
+def _work_line(work) -> str:
+    """``Title — Authors (year)``, on one line."""
+    authors = work.authors.split("; ")
+    who = ", ".join(authors[:2]) + (" and others" if len(authors) > 2 else "")
+    title = work.title if len(work.title) <= 90 else work.title[:89] + "…"
+    return (
+        title + (f" — {who}" if who else "") + (f" ({work.year})" if work.year else "")
+    )
+
+
+def _print_where_else(work) -> None:
+    from citeget.openaccess import where_else
+
+    print(f"No open copy found of: {_work_line(work)}")
+    if work.note:
+        print(f"  ({work.note})")
+    for p in where_else(work):
+        print(f"  {p.how:6s} {p.where}: {p.url}")
+
+
+def _print_found(found) -> None:
+    labels = {
+        "open": "OPEN",
+        "unverified": "UNVERIFIED",
+        "borrow": "BORROW",
+        "closed": "not open",
+    }
+    for i, work in enumerate(found.works, 1):
+        label = labels[work.access]
+        if work.access == "open" and not work.files:
+            label = "OPEN page"
+        print(f"{i:3d}. [{label}] {_work_line(work)}  [{work.kind}]")
+        from_ = ", ".join(work.sources)
+        ids = f"  doi:{work.doi}" if work.doi else ""
+        print(f"       {from_}{ids}{'  ' + work.license if work.license else ''}")
+        if work.note:
+            print(f"       {work.note}")
+    for name, problem in found.problems.items():
+        print(f"  ({name}: {problem})")
+
+
+def lookup(
+    query: str,
+    *,
+    kind: str = "",
+    limit: int = 10,
+    source: str = "",
+    workers: int = 4,
+    json: bool = False,
+):
+    """Search the open sources of books and articles, all at once.
+
+    Asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project
+    Gutenberg, Standard Ebooks, the Internet Archive and Open Library, and merges
+    the answers: one row per work, and whether it is open. Then download one
+    with `citeget get NUMBER`. When the best match is not open, prints where to
+    borrow or buy it.
+
+    :param query: A title, an author, both, a DOI, an arXiv id or an ISBN.
+    :param kind: "book" or "article" (default: both).
+    :param limit: Most works to list.
+    :param source: Comma-separated sources to ask (default: all).
+    :param workers: How many sources are asked at the same time.
+    :param json: Print the result as JSON.
+    """
+    from citeget.openaccess import lookup as do_lookup, save_last
+
+    names = [s.strip() for s in source.split(",") if s.strip()] or None
+    try:
+        found = do_lookup(query, kind=kind, limit=limit, sources=names, workers=workers)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    if found.works:
+        save_last(found)
+    if json:
+        import json as json_
+        from dataclasses import asdict
+
+        print(json_.dumps(asdict(found), indent=2, ensure_ascii=False))
+        return
+    if not found.works:
+        print("Nothing found.")
+        for name, problem in found.problems.items():
+            print(f"  ({name}: {problem})")
+        return
+    _print_found(found)
+    print()
+    if found.works[0].access == "open":
+        print("Download one with: citeget get NUMBER")
+    else:
+        _print_where_else(found.works[0])
+
+
+def _choose(which: str, *, kind: str):
+    """The work *which* names: a number of the last search, or a new search's clear winner."""
+    from citeget.openaccess import load_last, lookup as do_lookup, save_last
+
+    if which.isdecimal() and len(which) < 4:
+        works = load_last().works
+        if not 1 <= int(which) <= len(works):
+            raise LookupError(f"the last search has works 1 to {len(works)}")
+        return works[int(which) - 1]
+    found = do_lookup(which, kind=kind)
+    if not found.works:
+        why = "; ".join(f"{n}: {p}" for n, p in found.problems.items())
+        raise LookupError("nothing found" + (f" ({why})" if why else ""))
+    save_last(found)
+    if found.is_clear:
+        return found.works[0]
+    _print_found(found)
+    raise LookupError("several works match: choose one with `citeget get NUMBER`")
+
+
+def get(
+    which: str,
+    *,
+    to: str = ".",
+    format: str = "",
+    kind: str = "",
+    allow_unverified: bool = False,
+    torrent: bool = False,
+):
+    """Download one book or article found with `lookup`, and check the file.
+
+    Run again after an interruption: it goes on from where it stopped. The file is
+    kept only if it is whole and is not some other work.
+
+    :param which: A number from the last `lookup`, or a title, DOI, arXiv id or ISBN
+        (then it is downloaded only if one work clearly matches).
+    :param to: Folder to save into.
+    :param format: Only this format: pdf, epub, djvu or txt.
+    :param kind: "book" or "article", when WHICH is a title.
+    :param allow_unverified: Also download a public upload whose rights nobody checked.
+    :param torrent: Use the torrent of an Internet Archive item (needs
+        $CITEGET_TORRENT_COMMAND).
+    """
+    from citeget.delivery import ObtainError, obtain
+
+    try:
+        work = _choose(which, kind=kind)
+    except (LookupError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+    if work.access not in ("open", "unverified"):
+        _print_where_else(work)
+        raise SystemExit(1)
+    print(_work_line(work))
+    try:
+        got = obtain(
+            work,
+            to,
+            format=format,
+            allow_unverified=allow_unverified,
+            torrent=torrent,
+            on_try=lambda link: print(f"  trying {link.source} ({link.format}) ..."),
+        )
+    except ObtainError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        for name, why in exc.tried:
+            print(f"  {name}: {why}", file=sys.stderr)
+        if work.access == "unverified" and not allow_unverified:
+            print("  to download it all the same: --allow-unverified", file=sys.stderr)
+        for page in exc.by_hand[:3]:
+            print(f"  open it by hand in your browser: {page}", file=sys.stderr)
+        raise SystemExit(1)
+    for name, why in got.tried:
+        print(f"  passed over {name}: {why}")
+    if got.existed:
+        print("Already there:")
+    elif got.resumed_from:
+        print(f"Resumed at {got.resumed_from:,} bytes.")
+    print(f"Saved: {got.path}")
+    print(f"  from {got.source}; checked: {'; '.join(got.checks)}")
+    if got.identity != "confirmed":
+        print("  Could not confirm that it is the right work: look at it.")
+
+
 # The commands the CLI dispatches. Named so a test can assert on the list
 # itself rather than re-deriving it from the parser.
 COMMANDS = [
@@ -550,6 +728,8 @@ COMMANDS = [
     number,
     find,
     shelf,
+    lookup,
+    get,
 ]
 
 

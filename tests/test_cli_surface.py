@@ -107,6 +107,8 @@ def test_commands_list_is_what_the_parser_dispatches():
         "number",
         "find",
         "shelf",
+        "lookup",
+        "get",
     }
 
     help_text = _run("--help").stdout
@@ -120,5 +122,7 @@ def test_commands_list_is_what_the_parser_dispatches():
         "number",
         "find",
         "shelf",
+        "lookup",
+        "get",
     ):
         assert cli_name in help_text

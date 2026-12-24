@@ -33,6 +33,8 @@ citeget/
 ├── content.py               # Main-article extraction (extractor seam) + Wayback cleanup
 ├── netguard.py              # SSRF guard: every outbound HTTP request goes through it
 ├── joblimit.py              # Per-owner cap on concurrent acquisitions (flock slots)
+├── openaccess.py            # `lookup`: one search over the open sources, merged; borrow/buy pointers
+├── delivery.py              # `get`: resumable download of one Work, whole-file and right-title checks
 ├── sitefind.py              # Find pages on a site (Scribd/Everand) via a search API; reading list; open in browser
 ├── extract.py               # Reference-text parsers
 ├── data/                    # Reference docs
@@ -58,6 +60,7 @@ Install playwright browsers: `python -m playwright install chromium`
 
 | Skill | Purpose |
 |-------|---------|
+| `open-lookup` | One search over the open sources of books and articles, then download the chosen one |
 | `fetch-resources` | Download arbitrary URLs as Markdown / PDF (general) |
 | `acquire-references` | Bulk-acquire PDFs for academic references in a document |
 | `add-references` | Find and add citations/sources to a piece of written content |
@@ -71,6 +74,9 @@ Install playwright browsers: `python -m playwright install chromium`
 ## Key patterns
 
 - **Scribd and Everand are find-only.** Their terms of use bar bots, scrapers and automated download (even for subscribers), and plain HTTP gets a bot "Client Challenge". `citeget find` asks a keyed search API (Tavily, Google Programmable Search) for pages on those hosts and never contacts them; the owner downloads by hand in their own browser. Do not add a Scribd/Everand fetcher, a logged-in browser source, or anything that reuses a cleared challenge: that is the owner's decision, not a default. Search results are untrusted: every URL is checked (https, host equals the site or a subdomain) before it is saved or opened. Research: the annals page named in the ledger `citeget-scribd`.
+- **`lookup`/`get` use open sources only**: `openaccess.py` and `delivery.py` never contact libgen or sci-hub (`test_no_shadow_library_is_contacted_whatever_is_asked`), and never fall back to `resolve.py`'s default chain.
+- **An Internet Archive licence field proves nothing**: uploaders mark textbooks "public domain". `_ia_access` calls an item open only when a library's collection holds it *and* its age, rights field or licence says it is free; the rest is `unverified`, and an open row never carries an unverified file. Widen `IA_LIBRARY_COLLECTIONS`, not the rule.
+- **Ask each source by its sanctioned route**: Gutenberg by its catalogue file (robots.txt bars its search), Standard Ebooks by its GitHub organisation (its feed is for members), DOAB/OAPEN through OpenAlex (their API admits known addresses only). OAPEN, DOAB and CORE answer page or file requests with a browser check: give the person the link, do not work around it.
 - File naming: `{title} ({authors_apa7}, {year}).pdf`
 - Work dir resolution: from reference file, full path, or bare name
 - Rate limiting: 2s default between operations
