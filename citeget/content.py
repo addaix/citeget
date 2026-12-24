@@ -760,13 +760,18 @@ _DELIMITER_CELL_RE = re.compile(r"\s*:?-+:?\s*")
 _CELL_BORDER_RE = re.compile(r"(?<!\\)\|")
 
 
+_LIST_MARKER_RE = re.compile(r"\s*(?:[*+-]|\d{1,9}[.)])\s+(?=\|)")
+
+
 def _cells(row: str) -> list[str]:
     """The cells of a Markdown table row; ``[]`` for a line that is no row.
+
+    A table can open a list item: the marker is not a cell.
 
     >>> _cells("| a | b |"), _cells("a | b"), _cells("text")
     ([' a ', ' b '], ['a ', ' b'], [])
     """
-    cells = _CELL_BORDER_RE.split(row.strip())
+    cells = _CELL_BORDER_RE.split(_LIST_MARKER_RE.sub("", row, count=1).strip())
     if len(cells) == 1:
         return []
     return cells[cells[0] == "" : len(cells) - (cells[-1] == "")]
@@ -774,6 +779,9 @@ def _cells(row: str) -> list[str]:
 
 def _is_table_head(lines: list[str], i: int) -> bool:
     """The delimiter row of a table with two or more columns, or the empty header above it."""
+
+    def content(j: int) -> bool:
+        return j < len(lines) and not _JUNK_LINE_RE.match(lines[j])
 
     def head(j: int) -> bool:
         """Whether line *j* is a header and line *j + 1* its delimiter row."""
@@ -783,7 +791,9 @@ def _is_table_head(lines: list[str], i: int) -> bool:
         return (
             len(header) == len(delimiter) >= 2
             and all(map(_DELIMITER_CELL_RE.fullmatch, delimiter))
-            and not any(map(_DELIMITER_CELL_RE.fullmatch, header))
+            and not all(map(_DELIMITER_CELL_RE.fullmatch, header))
+            # an empty header stands only over a row that says something
+            and (any(c.strip() for c in header) or content(j + 2))
         )
 
     return head(i - 1) or head(i)

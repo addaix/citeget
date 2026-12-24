@@ -15,6 +15,7 @@ The query strategy for libgen searches:
 
 import contextlib
 import re
+import unicodedata
 import os
 import time
 import logging
@@ -180,12 +181,83 @@ _SINGLE_QUOTED_TITLE = re.compile(r"(?<!\w)['\u2018](.+?)['\u2019](?!\w)")
 _BY_AUTHOR = re.compile(r"[\s,.]*\bby\s+(.+?)\s*(?:,\s*(?:19|20)\d{2})?\s*\.?\s*$")
 
 
-#: An unquoted title, led by the year as in APA, ``Author, A. (2020). Title. Press.``, or
-#: the author-date style, ``Author, Ann. 2020. Title. Press.``. It ends its sentence.
-_TITLE_AFTER_YEAR = re.compile(
-    r"(?:\((?:19|20)\d{2}[a-z]?(?:,[^)]*)?\)|(?<=\.\s)(?:19|20)\d{2}[a-z]?)\.\s+"
-    r"(?!https?://)(?:\*(?P<marked>[^*]+)\*|(?P<plain>.+?(?:[?!](?=\s)|(?=\.(?:\s|$)))))"
+#: The year that leads an unquoted title: ``(2020).`` (APA), ``(2020)`` (Harvard) or
+#: ``. 2020.`` (author-date).
+_YEAR_BEFORE_TITLE = re.compile(
+    r"\(((?:19|20)\d{2})[a-z]?(?:,[^()]{0,40})?\)[.,:]?(?=\s)"
+    r"|(?<=\.\s)((?:19|20)\d{2})[a-z]?\.(?=\s)"
 )
+#: What follows a year without being a title: pages, a volume, a link, a medium.
+_NOT_A_TITLE = re.compile(
+    r"(?:pp?|vols?|nos?|eds?|doi|isbn|https?|available|retrieved|accessed|in press)\b"
+    r"|\d+\s*(?:pp?|pages)\b|(?:web|print|online|e-?book|paperback|hardcover)\W*$",
+    re.I,
+)
+#: Abbreviations whose full stop does not end a title.
+_ABBREVIATIONS = frozenset(
+    "st dr mr mrs ms prof jr sr vs vol vols no nos ed eds pt ch fig approx ca etc".split()
+)
+
+
+def _reads_as_authors(text: str) -> bool:
+    """Whether *text* can be the author list that opens a reference.
+
+    Names only, in one sentence: every word is capitalised, but for particles and
+    "and" / "et al.".
+
+    >>> _reads_as_authors("Moreau, L., van der Berg, K., & Finch, A."), _reads_as_authors("Tide Office.")
+    (True, True)
+    >>> _reads_as_authors("The bridge opened"), _reads_as_authors("Moreau, Lea. Tides. Harbour Press.")
+    (False, False)
+    """
+    from citeget.names import _NAME_PARTICLES
+
+    words = re.findall(r"[^\W_][\w'\u2019-]*", text)
+    small = _NAME_PARTICLES | {"and", "et", "eds"}
+    return (
+        bool(words)
+        and not any(w[0].isdigit() or (w[0].islower() and w not in small) for w in words)
+        and not re.search(r"[^\W\d_]{3,}\.\s+[^\W\d_]{2,}", text)
+    )
+
+
+def _first_sentence(text: str) -> str:
+    """*text* up to the full stop, ``?`` or ``!`` that ends its first sentence.
+
+    >>> _first_sentence("U.S. policy on tides, vol. 2. Harbour Press.")
+    'U.S. policy on tides, vol. 2'
+    """
+    for end in re.finditer(r"[.?!](?=\s|$)", text):
+        if end.group() != ".":
+            return text[: end.end()]
+        word = re.split(r"[\s(]", text[max(0, end.start() - 20) : end.start()])[-1]
+        initials = re.fullmatch(r"(?:[^\W\d_]\.)*[^\W\d_]", word)
+        if not initials and word.lower() not in _ABBREVIATIONS:
+            return text[: end.start()]
+    return text
+
+
+def _unquoted_title(body: str) -> tuple[str, str, str, str] | None:
+    """``(title, author block, year, what follows)`` of a reference whose title follows the year.
+
+    ``None`` when what precedes the year is no author list, or what follows it is no
+    title: a wrong title spoils the search and the file name.
+    """
+    year = _YEAR_BEFORE_TITLE.search(body)
+    if not year:
+        return None
+    block = re.sub(r"^\d{1,4}[.)]\s+", "", body[: year.start()]).strip()
+    if not _reads_as_authors(block):
+        return None
+    if year[2] and "," not in block:  # "Harbour Press. 2014." is an imprint
+        return None
+    rest = re.split(r"https?://", body[year.end() :], maxsplit=1)[0].strip()
+    italic = re.match(r"\*([^*]+)\*", rest)
+    title = italic[1] if italic else _first_sentence(rest)
+    title, after = title.strip(" ."), rest[italic.end() if italic else len(title) :]
+    if not title or title[0].islower() or _NOT_A_TITLE.match(title):
+        return None
+    return title, block, year[1] or year[2], after
 
 
 def parse_reference(text: str, number: int = 0) -> Reference:
@@ -220,15 +292,15 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         # Short citations often single-quote the title: ron chernow 'hamilton'.
         # The quote must open a word and close one, so apostrophes don't match.
         title_match = _SINGLE_QUOTED_TITLE.search(raw_body)
-    unquoted_match = None if title_match else _TITLE_AFTER_YEAR.search(raw_body)
+    unquoted = None if title_match else _unquoted_title(raw_body)
     if title_match:
         title = title_match.group(1).rstrip(",").strip()
-    elif unquoted_match:
-        title = (unquoted_match["marked"] or unquoted_match["plain"]).strip(" .")
+    elif unquoted:
+        title = unquoted[0]
 
     # Extract year
-    year = ""
-    year_match = re.search(r"\b((?:19|20)\d{2})[a-z]?\b", raw_body)
+    year = unquoted[2] if unquoted else ""
+    year_match = None if year else re.search(r"\b((?:19|20)\d{2})\b", raw_body)
     if year_match:
         year = year_match.group(1)
 
@@ -241,9 +313,8 @@ def parse_reference(text: str, number: int = 0) -> Reference:
             by_match = _BY_AUTHOR.match(raw_body[title_match.end() :])
             if by_match:
                 authors = by_match.group(1).strip()
-    elif unquoted_match:
-        author_block = raw_body[: unquoted_match.start()]
-        authors = author_block.split(",")[0].strip().rstrip(".")
+    elif unquoted:
+        authors = unquoted[1].split(",")[0].strip().rstrip(".")
     else:
         # Fallback: take everything before first comma-separated chunk with year
         parts = raw_body.split(",")
@@ -253,8 +324,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     # Extract venue — between title and year, typically in *Venue* or plain
     venue = ""
     # ... and after an italic title, not the title itself
-    after_title = unquoted_match.end() if unquoted_match else 0
-    venue_match = re.search(r"\*(.+?)\*", raw_body[after_title:])
+    venue_match = re.search(r"\*(.+?)\*", unquoted[3] if unquoted else raw_body)
     if venue_match:
         venue = venue_match.group(1)
 
@@ -621,13 +691,18 @@ def _finalize_acquired_file(
     return final_path
 
 
+#: Longest base name in bytes: 255 is the usual limit, less room for an extension.
+_MAX_NAME_BYTES = 240
+
+
 def _sanitize_filename(name: str, max_length: int = 150) -> str:
     """Make a string safe for use as a filename."""
     name = re.sub(r'[<>:"/\\|?*]', "_", name)
     name = re.sub(r"\s+", " ", name).strip()
     if len(name) > max_length:
         name = name[:max_length]
-    return name
+    # Most file systems count bytes: a letter outside ASCII takes two to four.
+    return name.encode()[:_MAX_NAME_BYTES].decode(errors="ignore")
 
 
 def _make_ref_basename(ref: Reference) -> str:
@@ -665,39 +740,57 @@ _MATCH_THRESHOLD = 0.4
 _MIN_TITLE_OVERLAP = 0.5
 
 
+def _title_words(text: str) -> list[str]:
+    """The words of *text* in lower case, without accents."""
+    folded = unicodedata.normalize("NFKD", text.lower())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return re.findall(r"\w+", folded)
+
+
 def _titles_overlap(ref_words: set, result_words: set) -> bool:
     """Whether two titles, as sets of words, can name the same work.
 
-    Small words ("of", "the") count only in a title made of nothing else.
+    Small words ("of", "the") and single letters count only in a title made of
+    nothing else.
     """
     from citeget.rank import TITLE_STOPWORDS
 
-    a = ref_words - TITLE_STOPWORDS or ref_words
-    b = result_words - TITLE_STOPWORDS or result_words
+    def telling(words: set) -> set:
+        return {w for w in words if len(w) > 1 and w not in TITLE_STOPWORDS} or words
+
+    a, b = telling(ref_words), telling(result_words)
     return bool(a & b) and len(a & b) / min(len(a), len(b)) >= _MIN_TITLE_OVERLAP
+
+
+def _names_title(raw: str, title: str) -> bool:
+    """Whether the reference as written has *title* in it, up to a subtitle or edition."""
+    main = _title_words(re.split(r"[:(\[]", title, maxsplit=1)[0]) or _title_words(title)
+    return bool(main) and f" {' '.join(main)} " in f" {' '.join(_title_words(raw))} "
 
 
 def _match_result_to_ref(result: dict, ref: Reference) -> float:
     """Score how well a libgen result matches a reference (0-1).
 
     0 unless the titles overlap: an author and a year fit any of the author's
-    works of that year.
+    works of that year. Where the reference's title could not be read, the
+    result's must stand in the reference as written.
     """
     score = 0.0
 
-    ref_title_lower = ref.title.lower()
-    result_title_lower = result.get("title", "").lower()
-
-    if not result_title_lower:
+    result_title = result.get("title", "")
+    if not result_title:
         return 0.0
 
     # Title similarity
-    ref_words = set(re.findall(r"\w+", ref_title_lower))
-    result_words = set(re.findall(r"\w+", result_title_lower))
+    ref_words = set(_title_words(ref.title))
+    result_words = set(_title_words(result_title))
 
-    if not _titles_overlap(ref_words, result_words):
+    if ref_words:
+        if not _titles_overlap(ref_words, result_words):
+            return 0.0
+        score += len(ref_words & result_words) / len(ref_words) * 0.6
+    elif not _names_title(ref.raw, result_title):
         return 0.0
-    score += len(ref_words & result_words) / len(ref_words) * 0.6
 
     # Author match
     if ref.authors and result.get("authors"):
