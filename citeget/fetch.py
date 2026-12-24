@@ -83,7 +83,10 @@ PreferFormat = Literal["md", "pdf", "original", "auto"]
 URL_RE = re.compile(
     r'https?://[^\s<>\[\]()"\',;|]+(?:\([^\s<>]*\))*[^\s<>\[\]()"\',;.|]*'
 )
-MD_LINK_RE = re.compile(r"\[([^\]]*)\]\((https?://[^)]+)\)")
+#: ``[anchor](url)`` or ``[anchor](url "title")``; the url may hold balanced parentheses.
+MD_LINK_RE = re.compile(
+    r"\[([^\]]*)\]\(\s*(https?://(?:[^\s()]|\([^\s()]*\))+)(?:\s[^)]*)?\)"
+)
 REF_LINK_RE = re.compile(r"^\[(\d+)\]\s*(.*?)(https?://\S+)", re.MULTILINE)
 
 
@@ -94,6 +97,23 @@ class UrlEntry:
     url: str
     title: Optional[str] = None
     ref: Optional[str] = None
+
+
+def _cut_at_unopened_bracket(url: str) -> str:
+    """*url* up to the first bracket that closes nothing in it: that is the text's own.
+
+    >>> _cut_at_unopened_bracket("https://a.example/Tide_(sea)).")
+    'https://a.example/Tide_(sea)'
+    >>> _cut_at_unopened_bracket("https://a.example](https://a.example)")
+    'https://a.example'
+    """
+    opened = []
+    for i, char in enumerate(url):
+        if char in "([":
+            opened.append(char)
+        elif char in ")]" and (not opened or opened.pop() != "(["[")]".index(char)]):
+            return url[:i]
+    return url
 
 
 def extract_urls_from_text(text: str) -> list[UrlEntry]:
@@ -118,10 +138,8 @@ def extract_urls_from_text(text: str) -> list[UrlEntry]:
     for m in REF_LINK_RE.finditer(text):
         ref_num = m.group(1)
         citation = m.group(2).strip()
-        url = m.group(3).strip().rstrip(".,;:")
-        # If this matched the outer `[anchor](url)` part of a markdown link
-        # (rare: `[N] text [anchor](https://...)`), strip the bracketed tail.
-        url = re.sub(r"\]\(https?://.*$", "", url)
+        # The match may run into the brackets of a markdown link.
+        url = _cut_at_unopened_bracket(m.group(3)).rstrip(".,;:")
         # Skip if this URL was already captured by the markdown-link pass.
         if url and url not in seen:
             seen.add(url)
@@ -129,7 +147,7 @@ def extract_urls_from_text(text: str) -> list[UrlEntry]:
             entries.append(UrlEntry(url=url, title=title, ref=ref_num))
 
     for m in URL_RE.finditer(text):
-        url = m.group(0).rstrip(".,;:")
+        url = _cut_at_unopened_bracket(m.group(0)).rstrip(".,;:")
         if url not in seen:
             seen.add(url)
             entries.append(UrlEntry(url=url))

@@ -37,6 +37,7 @@ https://github.com/thorwhalen/citeget/issues/7.
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Callable, Optional, Sequence
@@ -284,10 +285,37 @@ def dedupe_key(result: dict) -> tuple:
     means "five copies of one book". Title, year and author surnames together
     identify an edition well enough to collapse those rows while keeping
     genuinely different editions apart.
+
+    A title in another script than Latin is compared as it is written:
+
+    >>> dedupe_key({"title": "Война и мир"}) == dedupe_key({"title": "Анна Каренина"})
+    False
     """
-    title = " ".join(sorted(_tokens(result.get("title", ""))))
+    title, authors = result.get("title") or "", result.get("authors") or ""
     year = (result.get("year") or "").strip()[:4]
-    return (title, year, frozenset(candidate_surnames(result.get("authors", ""))))
+    words, names = _tokens(title), candidate_surnames(authors)
+    if not words or _has_other_script(title):
+        words = _words_as_written(title)
+        names = names or _words_as_written(authors)
+    return (" ".join(sorted(words)), year, frozenset(names))
+
+
+def _has_other_script(text: str) -> bool:
+    """Whether *text* has letters that are not Latin: folding to ASCII loses them.
+
+    >>> [_has_other_script(text) for text in ("Łódź, 2nd ed.", "Алгебра 2")]
+    [False, True]
+    """
+    return any(
+        c.isalpha() and not c.isascii() and "LATIN" not in unicodedata.name(c, "")
+        for c in text
+    )
+
+
+def _words_as_written(text: str) -> set:
+    """The words of *text* in any script, or its signs when it has no word."""
+    text = unicodedata.normalize("NFKC", text).casefold()
+    return set(re.findall(r"\w+", text)) or set(text.split())
 
 
 def dedupe_results(results, *, key: Callable[[dict], tuple] = dedupe_key) -> list:

@@ -220,6 +220,33 @@ def test_dedupe_returns_the_kind_it_was_given():
     assert dedupe_results(rank_results(rows, title="A Book"))[0].title == "A Book"
 
 
+@pytest.mark.parametrize(
+    "one, other",
+    [
+        ("Война и мир", "Анна Каренина"),
+        ("Алгебра 2", "Геометрия 2"),
+        ("红楼梦", "西游记"),
+        ("The The", "It"),
+        ("???", "!!!"),
+    ],
+)
+def test_dedupe_tells_titles_in_any_script_apart(one, other):
+    rows = [
+        {"title": title, "year": "1990", "authors": "", "extension": ext}
+        for title in (one, other)
+        for ext in ("pdf", "epub")
+    ]
+    assert [r["title"] for r in dedupe_results(rows)] == [one, other]
+
+
+def test_dedupe_tells_authors_in_any_script_apart():
+    rows = [
+        {"title": "Алгебра", "year": "1990", "authors": authors}
+        for authors in ("Иванов, Пётр", "Пётр Иванов", "Сидоров, Олег")
+    ]
+    assert len(dedupe_results(rows)) == 2
+
+
 def test_dedupe_key_is_overridable():
     rows = [_result("A"), _result("B")]
     assert len(dedupe_results(rows, key=lambda r: "same")) == 1

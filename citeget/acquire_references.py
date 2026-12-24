@@ -175,7 +175,14 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     Handles formats like:
         [1] A. Author, "Title," in *Venue*, year. URL
         A. Author, "Title," Venue, vol. X, pp. Y-Z, year.
+        [1] [Title](URL)
+
+    >>> ref = parse_reference("[1] [Tides](https://a.example/tides)")
+    >>> ref.title, ref.url
+    ('Tides', 'https://a.example/tides')
     """
+    from citeget.fetch import MD_LINK_RE, _cut_at_unopened_bracket
+
     raw = text.strip()
 
     # Extract number if present
@@ -190,7 +197,7 @@ def parse_reference(text: str, number: int = 0) -> Reference:
     url = ""
     url_match = re.search(r"(https?://\S+)", raw_body)
     if url_match:
-        url = url_match.group(1).rstrip(".")
+        url = _cut_at_unopened_bracket(url_match.group(1)).rstrip(".")
 
     # Extract title — typically in quotes or after author block before comma+venue
     title = ""
@@ -200,8 +207,13 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         # Short citations often single-quote the title: ron chernow 'hamilton'.
         # The quote must open a word and close one, so apostrophes don't match.
         title_match = _SINGLE_QUOTED_TITLE.search(raw_body)
+    # A reference that opens with a link: its text is the title, unless it is a URL.
+    link_match = MD_LINK_RE.match(raw_body)
+    if link_match and not re.match(r"\s*(?:https?://|www\.|$)", link_match.group(1)):
+        if title_match is None or title_match.start() < link_match.end():
+            title_match = link_match
     if title_match:
-        title = title_match.group(1).rstrip(",").strip()
+        title = title_match.group(1).strip('"\u201c\u201d ').rstrip(",").strip()
 
     # Extract year
     year = ""
@@ -463,6 +475,9 @@ _KNOWN_EXTENSIONS = (
     ".azw",
     ".azw3",
     ".djvu",
+    ".fb2",
+    ".chm",
+    ".doc",
     ".lit",
     ".rar",
     ".zip",
@@ -475,6 +490,8 @@ def _detect_real_extension(path: Path) -> Optional[str]:
     Returns ``None`` for HTML/unknown responses (typically error pages served
     by the download mirror, not actual book files).
     """
+    from citeget.validate import detect_format
+
     try:
         with open(path, "rb") as f:
             head = f.read(1024)
@@ -482,30 +499,22 @@ def _detect_real_extension(path: Path) -> Optional[str]:
         return None
     if not head:
         return None
-    if head.startswith(b"%PDF"):
-        return ".pdf"
     if head.startswith(b"PK\x03\x04"):
         # EPUB is a ZIP whose first stored entry is mimetype=application/epub+zip
         if b"application/epub+zip" in head:
             return ".epub"
         return ".zip"
-    if head.startswith(b"Rar!"):
-        return ".rar"
-    if head.startswith(b"CR\x07\x8a") or head.startswith(b"CR!"):
-        return ".djvu"
     if head.startswith(b"ITOL"):
         return ".lit"
-    # MOBI / AZW: PalmDB header — first 32 bytes are DB name, then creator at 60-68.
-    creator = head[60:68]
-    if creator == b"BOOKMOBI":
-        return ".mobi"
-    if creator.startswith(b"TPZ"):
+    # AZW: PalmDB header — first 32 bytes are DB name, then creator at 60-68.
+    if head.startswith(b"TPZ") or head[60:68].startswith(b"TPZ"):
         return ".azw"
-    # HTML error page
-    lower = head[:64].lstrip().lower()
-    if lower.startswith((b"<!doctype", b"<html", b"<?xml", b"<head")):
-        return None
-    return None
+    found = detect_format(head)
+    if found == "fb2" and b"<FictionBook" not in head:
+        return None  # another XML file: often an XHTML error page
+    if found == "epub":
+        return None  # an empty or split ZIP
+    return f".{found}" if found else None
 
 
 def _try_convert_to_pdf(src: Path, target_pdf: Path) -> Optional[Path]:

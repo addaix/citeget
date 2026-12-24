@@ -39,7 +39,7 @@ def _mobi_bytes() -> bytes:
 
 
 def _djvu_bytes() -> bytes:
-    return b"CR\x07\x8a" + b"x" * 2000
+    return b"AT&TFORM\x00\x00\x07\xd0DJVMDIRM" + b"x" * 2000
 
 
 def _html_bytes() -> bytes:
@@ -60,6 +60,17 @@ def _html_bytes() -> bytes:
         (_djvu_bytes(), ".djvu"),
         (b"Rar!\x1a\x07\x00" + b"x" * 100, ".rar"),
         (b"ITOLITLS" + b"x" * 100, ".lit"),
+        (b"ITSF\x03\x00" + b"x" * 100, ".chm"),
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"x" * 100, ".doc"),
+        (b'<?xml version="1.0"?>\n<FictionBook xmlns="x">', ".fb2"),
+        (b'\xef\xbb\xbf<?xml version="1.0"?>\n<FictionBook>', ".fb2"),
+        (b"MyBook" + b"\x00" * 54 + b"TEXtREAd" + b"x" * 100, ".mobi"),
+        (b"TPZ0" + b"x" * 100, ".azw"),
+        (b"PK\x03\x04" + b"x" * 100, ".zip"),
+        (b'<?xml version="1.0"?>\n<!DOCTYPE html><html>', None),
+        (b'<?xml version="1.0"?><html><body>Error', None),
+        (b"PK\x05\x06" + b"\x00" * 18, None),
+        (b"", None),
         (_html_bytes(), None),
         (b"<html><body>oops</body></html>", None),
         (b"random garbage without a magic", None),
