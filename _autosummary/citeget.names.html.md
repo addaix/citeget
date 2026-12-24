@@ -19,8 +19,8 @@ The conventions this handles:
 "Brian Christian, Tom Griffiths"                  comma between authors
 ```
 
-The rule that is easy to get wrong: \*\*a comma usually separates the surname
-from the given name inside a single author\*\*, not one author from the next —
+The rule that is easy to get wrong: **a comma usually separates the surname
+from the given name inside a single author**, not one author from the next —
 authors are separated by `;`, `&` or `and`. Libgen does occasionally put
 a comma between full names too, so what a comma means is decided by whether the
 text before it reads as a surname on its own (see `_reads_as_one_surname()`).

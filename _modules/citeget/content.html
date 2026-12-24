@@ -929,51 +929,99 @@
 </span><span id="line-726">
 </span><span id="line-727"><span class="sd">    Fenced code blocks are left alone. Blank lines are kept (they separate paragraphs).</span>
 </span><span id="line-728"><span class="sd">    A thematic break (``***``, ``---``, ``* * *``) standing alone between two paragraphs is a</span>
-</span><span id="line-729"><span class="sd">    scene break, and is kept.</span>
-</span><span id="line-730">
-</span><span id="line-731"><span class="sd">    &gt;&gt;&gt; drop_junk_lines("| hello |\\n| --- |\\n* \\n\\ntext")</span>
-</span><span id="line-732"><span class="sd">    'hello\\n\\ntext'</span>
-</span><span id="line-733"><span class="sd">    &gt;&gt;&gt; drop_junk_lines("one\\n\\n***\\n\\ntwo")</span>
-</span><span id="line-734"><span class="sd">    'one\\n\\n***\\n\\ntwo'</span>
-</span><span id="line-735"><span class="sd">    """</span>
-</span><span id="line-736">    <span class="n">out</span><span class="p">,</span> <span class="n">in_fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
-</span><span id="line-737">    <span class="n">lines</span> <span class="o">=</span> <span class="n">markdown</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-738">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
-</span><span id="line-739">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"```"</span><span class="p">,</span> <span class="s2">"~~~"</span><span class="p">)):</span>
-</span><span id="line-740">            <span class="n">in_fence</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">in_fence</span>
-</span><span id="line-741">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span><span id="line-742">            <span class="k">continue</span>
-</span><span id="line-743">        <span class="k">if</span> <span class="ow">not</span> <span class="n">in_fence</span> <span class="ow">and</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span id="line-744">            <span class="k">if</span> <span class="n">_JUNK_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span id="line-745">                <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_scene_break</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">i</span><span class="p">):</span>
-</span><span id="line-746">                    <span class="k">continue</span>
-</span><span id="line-747">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span><span id="line-748">                <span class="k">continue</span>
-</span><span id="line-749">            <span class="n">s</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-750">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-</span><span id="line-751">                <span class="n">line</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-752">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span><span id="line-753">    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n{3,}"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">))</span></div>
+</span><span id="line-729"><span class="sd">    scene break, and is kept. So is the ``| --- | --- |`` row under the header of a table with</span>
+</span><span id="line-730"><span class="sd">    two or more columns, without which it is no table.</span>
+</span><span id="line-731">
+</span><span id="line-732"><span class="sd">    &gt;&gt;&gt; drop_junk_lines("| hello |\\n| --- |\\n* \\n\\ntext")</span>
+</span><span id="line-733"><span class="sd">    'hello\\n\\ntext'</span>
+</span><span id="line-734"><span class="sd">    &gt;&gt;&gt; drop_junk_lines("one\\n\\n***\\n\\ntwo")</span>
+</span><span id="line-735"><span class="sd">    'one\\n\\n***\\n\\ntwo'</span>
+</span><span id="line-736"><span class="sd">    &gt;&gt;&gt; drop_junk_lines("| a | b |\\n| --- | --- |\\n| 1 | 2 |")</span>
+</span><span id="line-737"><span class="sd">    '| a | b |\\n| --- | --- |\\n| 1 | 2 |'</span>
+</span><span id="line-738"><span class="sd">    """</span>
+</span><span id="line-739">    <span class="n">out</span><span class="p">,</span> <span class="n">in_fence</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
+</span><span id="line-740">    <span class="n">lines</span> <span class="o">=</span> <span class="n">markdown</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-741">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+</span><span id="line-742">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"```"</span><span class="p">,</span> <span class="s2">"~~~"</span><span class="p">)):</span>
+</span><span id="line-743">            <span class="n">in_fence</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">in_fence</span>
+</span><span id="line-744">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span id="line-745">            <span class="k">continue</span>
+</span><span id="line-746">        <span class="k">if</span> <span class="ow">not</span> <span class="n">in_fence</span> <span class="ow">and</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span id="line-747">            <span class="k">if</span> <span class="n">_JUNK_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span id="line-748">                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_is_scene_break</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_is_table_head</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">i</span><span class="p">)):</span>
+</span><span id="line-749">                    <span class="k">continue</span>
+</span><span id="line-750">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span id="line-751">                <span class="k">continue</span>
+</span><span id="line-752">            <span class="n">s</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-753">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+</span><span id="line-754">                <span class="n">line</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-755">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span id="line-756">    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n{3,}"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">))</span></div>
 
-</span><span id="line-754">
-</span><span id="line-755">
-</span><span id="line-756"><span class="n">_THEMATIC_BREAK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s{0,3}([-*_])(\s*\1){2,}\s*$"</span><span class="p">)</span>
 </span><span id="line-757">
 </span><span id="line-758">
-</span><span id="line-759"><span class="k">def</span><span class="w"> </span><span class="nf">_is_scene_break</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-760"><span class="w">    </span><span class="sd">"""A thematic break with a blank line, then prose, on both sides."""</span>
-</span><span id="line-761">    <span class="k">if</span> <span class="ow">not</span> <span class="n">_THEMATIC_BREAK_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
-</span><span id="line-762">        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="line-763">
-</span><span id="line-764">    <span class="k">def</span><span class="w"> </span><span class="nf">prose</span><span class="p">(</span><span class="n">j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-765">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-766">            <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-</span><span id="line-767">            <span class="ow">and</span> <span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">""</span>
-</span><span id="line-768">            <span class="ow">and</span> <span class="ow">not</span> <span class="n">_JUNK_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
-</span><span id="line-769">        <span class="p">)</span>
+</span><span id="line-759"><span class="n">_DELIMITER_CELL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*:?-+:?\s*"</span><span class="p">)</span>
+</span><span id="line-760"><span class="n">_CELL_BORDER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;!</span><span class="se">\\</span><span class="s2">)\|"</span><span class="p">)</span>
+</span><span id="line-761">
+</span><span id="line-762">
+</span><span id="line-763"><span class="n">_LIST_MARKER_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:[*+-]|\d{1,9}[.)])\s+(?=\|)"</span><span class="p">)</span>
+</span><span id="line-764">
+</span><span id="line-765">
+</span><span id="line-766"><span class="k">def</span><span class="w"> </span><span class="nf">_cells</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-767"><span class="w">    </span><span class="sd">"""The cells of a Markdown table row; ``[]`` for a line that is no row.</span>
+</span><span id="line-768">
+</span><span id="line-769"><span class="sd">    A table can open a list item: the marker is not a cell.</span>
 </span><span id="line-770">
-</span><span id="line-771">    <span class="n">blank</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">j</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-772">    <span class="k">return</span> <span class="n">blank</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span> <span class="n">blank</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prose</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prose</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="line-771"><span class="sd">    &gt;&gt;&gt; _cells("| a | b |"), _cells("a | b"), _cells("text")</span>
+</span><span id="line-772"><span class="sd">    ([' a ', ' b '], ['a ', ' b'], [])</span>
+</span><span id="line-773"><span class="sd">    """</span>
+</span><span id="line-774">    <span class="n">row</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-775">    <span class="n">marker</span> <span class="o">=</span> <span class="n">_LIST_MARKER_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span id="line-776">    <span class="n">cells</span> <span class="o">=</span> <span class="n">_CELL_BORDER_RE</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">marker</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:]</span> <span class="k">if</span> <span class="n">marker</span> <span class="k">else</span> <span class="n">row</span><span class="p">)</span>
+</span><span id="line-777">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-778">        <span class="k">return</span> <span class="p">[]</span>
+</span><span id="line-779">    <span class="k">return</span> <span class="n">cells</span><span class="p">[</span><span class="n">cells</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">""</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">cells</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">""</span><span class="p">)]</span>
+</span><span id="line-780">
+</span><span id="line-781">
+</span><span id="line-782"><span class="k">def</span><span class="w"> </span><span class="nf">_is_table_head</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-783"><span class="w">    </span><span class="sd">"""The delimiter row of a table with two or more columns, or the empty header above it."""</span>
+</span><span id="line-784">
+</span><span id="line-785">    <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="n">j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-786">        <span class="k">return</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_JUNK_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+</span><span id="line-787">
+</span><span id="line-788">    <span class="k">def</span><span class="w"> </span><span class="nf">head</span><span class="p">(</span><span class="n">j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-789"><span class="w">        </span><span class="sd">"""Whether line *j* is a header and line *j + 1* its delimiter row."""</span>
+</span><span id="line-790">        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-791">            <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-792">        <span class="n">header</span><span class="p">,</span> <span class="n">delimiter</span> <span class="o">=</span> <span class="n">_cells</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]),</span> <span class="n">_cells</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+</span><span id="line-793">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-794">            <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">delimiter</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span>
+</span><span id="line-795">            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_DELIMITER_CELL_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">,</span> <span class="n">delimiter</span><span class="p">))</span>
+</span><span id="line-796">            <span class="ow">and</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_DELIMITER_CELL_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">,</span> <span class="n">header</span><span class="p">))</span>
+</span><span id="line-797">            <span class="c1"># an empty header stands only over a row that says something</span>
+</span><span id="line-798">            <span class="ow">and</span> <span class="p">(</span><span class="nb">any</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">header</span><span class="p">)</span> <span class="ow">or</span> <span class="n">content</span><span class="p">(</span><span class="n">j</span> <span class="o">+</span> <span class="mi">2</span><span class="p">))</span>
+</span><span id="line-799">        <span class="p">)</span>
+</span><span id="line-800">
+</span><span id="line-801">    <span class="k">return</span> <span class="n">head</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="n">head</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span id="line-802">
+</span><span id="line-803">
+</span><span id="line-804"><span class="n">_THEMATIC_BREAK_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s{0,3}([-*_])(\s*\1){2,}\s*$"</span><span class="p">)</span>
+</span><span id="line-805">
+</span><span id="line-806">
+</span><span id="line-807"><span class="k">def</span><span class="w"> </span><span class="nf">_is_scene_break</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-808"><span class="w">    </span><span class="sd">"""A thematic break with a blank line, then prose, on both sides."""</span>
+</span><span id="line-809">    <span class="k">if</span> <span class="ow">not</span> <span class="n">_THEMATIC_BREAK_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+</span><span id="line-810">        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-811">
+</span><span id="line-812">    <span class="k">def</span><span class="w"> </span><span class="nf">prose</span><span class="p">(</span><span class="n">j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-813">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-814">            <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+</span><span id="line-815">            <span class="ow">and</span> <span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">""</span>
+</span><span id="line-816">            <span class="ow">and</span> <span class="ow">not</span> <span class="n">_JUNK_LINE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+</span><span id="line-817">        <span class="p">)</span>
+</span><span id="line-818">
+</span><span id="line-819">    <span class="n">blank</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">j</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-820">    <span class="k">return</span> <span class="n">blank</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span> <span class="n">blank</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prose</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prose</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -987,7 +1035,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=67bc0999"></script>
+    <script src="../../_static/documentation_options.js?v=c3c48d80"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

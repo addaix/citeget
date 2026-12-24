@@ -193,13 +193,16 @@ Remove rule-only / empty-bullet lines and unwrap one-cell table rows.
 
 Fenced code blocks are left alone. Blank lines are kept (they separate paragraphs).
 A thematic break (`***`, `---`, `* * *`) standing alone between two paragraphs is a
-scene break, and is kept.
+scene break, and is kept. So is the `| --- | --- |` row under the header of a table with
+two or more columns, without which it is no table.
 
 ```pycon
 >>> drop_junk_lines("| hello |\n| --- |\n* \n\ntext")
 'hello\n\ntext'
 >>> drop_junk_lines("one\n\n***\n\ntwo")
 'one\n\n***\n\ntwo'
+>>> drop_junk_lines("| a | b |\n| --- | --- |\n| 1 | 2 |")
+'| a | b |\n| --- | --- |\n| 1 | 2 |'
 ```
 
 * **Return type:**

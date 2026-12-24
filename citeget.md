@@ -1,4 +1,4 @@
-> built 2026-12-16 16:04 UTC from 1c2bae8 (main) · citeget 0.2.38. Details: build_info.json
+> built 2026-12-24 05:22 UTC from 5f36eaa (main) · citeget 0.2.39. Details: build_info.json
 
 # index.html.md
 
@@ -2299,13 +2299,16 @@ Remove rule-only / empty-bullet lines and unwrap one-cell table rows.
 
 Fenced code blocks are left alone. Blank lines are kept (they separate paragraphs).
 A thematic break (`***`, `---`, `* * *`) standing alone between two paragraphs is a
-scene break, and is kept.
+scene break, and is kept. So is the `| --- | --- |` row under the header of a table with
+two or more columns, without which it is no table.
 
 ```pycon
 >>> drop_junk_lines("| hello |\n| --- |\n* \n\ntext")
 'hello\n\ntext'
 >>> drop_junk_lines("one\n\n***\n\ntwo")
 'one\n\n***\n\ntwo'
+>>> drop_junk_lines("| a | b |\n| --- | --- |\n| 1 | 2 |")
+'| a | b |\n| --- | --- |\n| 1 | 2 |'
 ```
 
 * **Return type:**
@@ -3088,8 +3091,8 @@ The conventions this handles:
 "Brian Christian, Tom Griffiths"                  comma between authors
 ```
 
-The rule that is easy to get wrong: \*\*a comma usually separates the surname
-from the given name inside a single author\*\*, not one author from the next —
+The rule that is easy to get wrong: **a comma usually separates the surname
+from the given name inside a single author**, not one author from the next —
 authors are separated by `;`, `&` or `and`. Libgen does occasionally put
 a comma between full names too, so what a comma means is decided by whether the
 text before it reads as a surname on its own (see `_reads_as_one_surname()`).
@@ -4836,7 +4839,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 16:04 UTC** from commit 1c2bae8 on branch main, for **citeget 0.2.38** (from pyproject.toml).
+This documentation was built on **2026-12-24 05:22 UTC** from commit 5f36eaa on branch main, for **citeget 0.2.39** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4845,9 +4848,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1c2bae8f35de60d3698089dacdacd1a12907153c |
+| Commit              | 5f36eaaea101a2a92a45bdc1b5fdc0b49175b87e |
 | Branch              | main                                     |
-| Tags at this commit | 0.2.38                                   |
+| Tags at this commit | 0.2.39                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/citeget        |
 
@@ -4856,15 +4859,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/citeget                                                                |
-| Run          | 49840671145                                                                   |
+| Run          | 51516769492                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 776e8bf2d3c4fbd0cd0cf4a064744a0b60f28050 (in the history of the built commit) |
+| Event commit | 65ba03ea8bd41f396ed1611166c0ab88dbf3ad2c (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4883,14 +4886,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.38, the same as the documented version.
+Latest release: 0.2.39, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 1c2bae8f35de60d3698089dacdacd1a12907153c
-pip install "epythet==0.2.26"
+git checkout 5f36eaaea101a2a92a45bdc1b5fdc0b49175b87e
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
