@@ -12,17 +12,19 @@
 - [citeget.cli](_autosummary/citeget.cli.html.md): CLI entry points for citeget.
 - [citeget.content](_autosummary/citeget.content.html.md): Main-article extraction: strip site chrome from HTML before it becomes Markdown.
 - [citeget.core](_autosummary/citeget.core.html.md): Core search and download logic for libgen (libgen.vg-family mirrors).
+- [citeget.delivery](_autosummary/citeget.delivery.html.md): Download one open work: resume if interrupted, and check it is the right, whole file.
 - [citeget.extract](_autosummary/citeget.extract.html.md): Composable reference extraction from documents.
 - [citeget.joblimit](_autosummary/citeget.joblimit.html.md): Cap how many acquisitions one owner runs at the same time.
 - [citeget.names](_autosummary/citeget.names.html.md): Author-name parsing for libgen metadata.
 - [citeget.netguard](_autosummary/citeget.netguard.html.md): Outbound-HTTP guard: refuse to fetch anything that is not on the public internet.
 - [citeget.number](_autosummary/citeget.number.html.md): Number keyed citations in a Markdown draft and append a REFERENCES section.
+- [citeget.openaccess](_autosummary/citeget.openaccess.html.md): One search over the open sources of books and articles.
 - [citeget.rank](_autosummary/citeget.rank.html.md): Rank libgen search results against a requested title and author.
 - [citeget.resolve](_autosummary/citeget.resolve.html.md): Composable download and URL-resolution for academic references.
 - [citeget.sitefind](_autosummary/citeget.sitefind.html.md): Find pages on a given site through a search API, keep them, open them by hand.
 - [citeget.validate](_autosummary/citeget.validate.html.md): Validate that a downloaded file is actually the book or paper it claims to be.
 - [For AI agents](ai-agents.html.md): citeget ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 08:50 UTC from commit 8be99af on branch main, for citeget...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:25 UTC from commit 956fac1 on branch main, for citeget...
 
 ## Optional
 

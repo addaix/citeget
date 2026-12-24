@@ -71,6 +71,16 @@ gh skill install addaix/citeget get-books --agent claude-code
 
 Source: [`skills/get-books`](https://github.com/addaix/citeget/tree/HEAD/skills/get-books).
 
+### `open-lookup`
+
+Search the open sources of books and articles with one query (title, author, DOI, arXiv id or ISBN) and download the chosen one, checked and resumable. Covers OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library. Use for "find me this book", "is there a free copy of", "download this paper", "get this DOI", "open access version", "public domain book", "where can I borrow or buy this". For a document's whole reference list use /acquire-references; for web pages use /fetch-resources.
+
+```bash
+gh skill install addaix/citeget open-lookup --agent claude-code
+```
+
+Source: [`skills/open-lookup`](https://github.com/addaix/citeget/tree/HEAD/skills/open-lookup).
+
 ### `prepare-submission`
 
 Prepare all materials for journal submission and generate a step-by-step submission guide. Creates a submission checklist, cover letter, author metadata, and submission instructions specific to the target journal. Use when an article is ready and you need to actually submit it.

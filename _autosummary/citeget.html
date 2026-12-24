@@ -89,11 +89,13 @@
 <li class="toctree-l3"><a class="reference internal" href="citeget.cli.html">citeget.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.content.html">citeget.content</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.core.html">citeget.core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.delivery.html">citeget.delivery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.extract.html">citeget.extract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.joblimit.html">citeget.joblimit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.names.html">citeget.names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.netguard.html">citeget.netguard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.number.html">citeget.number</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.openaccess.html">citeget.openaccess</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.resolve.html">citeget.resolve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="citeget.sitefind.html">citeget.sitefind</a></li>
@@ -1825,20 +1827,26 @@ check. None skips it.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="citeget.core.html#module-citeget.core" title="citeget.core"><code class="xref py py-obj docutils literal notranslate"><span class="pre">core</span></code></a></p></td>
 <td><p>Core search and download logic for libgen (libgen.vg-family mirrors).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="citeget.extract.html#module-citeget.extract" title="citeget.extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="citeget.delivery.html#module-citeget.delivery" title="citeget.delivery"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delivery</span></code></a></p></td>
+<td><p>Download one open work: resume if interrupted, and check it is the right, whole file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="citeget.extract.html#module-citeget.extract" title="citeget.extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract</span></code></a></p></td>
 <td><p>Composable reference extraction from documents.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="citeget.joblimit.html#module-citeget.joblimit" title="citeget.joblimit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">joblimit</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="citeget.joblimit.html#module-citeget.joblimit" title="citeget.joblimit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">joblimit</span></code></a></p></td>
 <td><p>Cap how many acquisitions one owner runs at the same time.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="citeget.names.html#module-citeget.names" title="citeget.names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="citeget.names.html#module-citeget.names" title="citeget.names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">names</span></code></a></p></td>
 <td><p>Author-name parsing for libgen metadata.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="citeget.netguard.html#module-citeget.netguard" title="citeget.netguard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">netguard</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="citeget.netguard.html#module-citeget.netguard" title="citeget.netguard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">netguard</span></code></a></p></td>
 <td><p>Outbound-HTTP guard: refuse to fetch anything that is not on the public internet.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="citeget.number.html#module-citeget.number" title="citeget.number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">number</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="citeget.number.html#module-citeget.number" title="citeget.number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">number</span></code></a></p></td>
 <td><p>Number keyed citations in a Markdown draft and append a REFERENCES section.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="citeget.openaccess.html#module-citeget.openaccess" title="citeget.openaccess"><code class="xref py py-obj docutils literal notranslate"><span class="pre">openaccess</span></code></a></p></td>
+<td><p>One search over the open sources of books and articles.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="citeget.rank.html#module-citeget.rank" title="citeget.rank"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rank</span></code></a></p></td>
 <td><p>Rank libgen search results against a requested title and author.</p></td>
@@ -1959,7 +1967,7 @@ check. None skips it.</p></li>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=a1310d0b"></script>
+<script src="../_static/documentation_options.js?v=05498912"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

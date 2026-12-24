@@ -10,11 +10,13 @@
 - [citeget.cli](citeget.cli.html.md): CLI entry points for citeget.
 - [citeget.content](citeget.content.html.md): Main-article extraction: strip site chrome from HTML before it becomes Markdown.
 - [citeget.core](citeget.core.html.md): Core search and download logic for libgen (libgen.vg-family mirrors).
+- [citeget.delivery](citeget.delivery.html.md): Download one open work: resume if interrupted, and check it is the right, whole file.
 - [citeget.extract](citeget.extract.html.md): Composable reference extraction from documents.
 - [citeget.joblimit](citeget.joblimit.html.md): Cap how many acquisitions one owner runs at the same time.
 - [citeget.names](citeget.names.html.md): Author-name parsing for libgen metadata.
 - [citeget.netguard](citeget.netguard.html.md): Outbound-HTTP guard: refuse to fetch anything that is not on the public internet.
 - [citeget.number](citeget.number.html.md): Number keyed citations in a Markdown draft and append a REFERENCES section.
+- [citeget.openaccess](citeget.openaccess.html.md): One search over the open sources of books and articles.
 - [citeget.rank](citeget.rank.html.md): Rank libgen search results against a requested title and author.
 - [citeget.resolve](citeget.resolve.html.md): Composable download and URL-resolution for academic references.
 - [citeget.sitefind](citeget.sitefind.html.md): Find pages on a given site through a search API, keep them, open them by hand.

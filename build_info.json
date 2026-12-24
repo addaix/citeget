@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T08:50:10Z",
+  "built_at": "2026-12-24T10:25:08Z",
   "package": {
     "name": "citeget",
-    "version": "0.2.40",
+    "version": "0.2.41",
     "display_name": "citeget",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "8be99afa52142e50c0fcb2107db6ea694b55d94b",
-    "short_commit": "8be99af",
+    "commit": "956fac1f6363b7bb2baf0c87615f73f01aa90f5e",
+    "short_commit": "956fac1",
     "branch": "main",
     "tags": [
-      "0.2.40"
+      "0.2.41"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/citeget",
-    "commit_url": "https://github.com/addaix/citeget/commit/8be99afa52142e50c0fcb2107db6ea694b55d94b",
+    "commit_url": "https://github.com/addaix/citeget/commit/956fac1f6363b7bb2baf0c87615f73f01aa90f5e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/citeget",
-    "sha": "f2e044a767ba10f3ec81f39cda02a0fa03408cef",
+    "sha": "97a4e03c65894ea684dfe7dae8ae10d9cdd74f20",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51548866598",
-    "run_url": "https://github.com/addaix/citeget/actions/runs/51548866598",
+    "run_id": "51564753932",
+    "run_url": "https://github.com/addaix/citeget/actions/runs/51564753932",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -57,16 +57,16 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 15,
-    "objects_documented": 280
+    "modules_documented": 17,
+    "objects_documented": 304
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.40",
+    "latest": "0.2.41",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 8be99afa52142e50c0fcb2107db6ea694b55d94b\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 956fac1f6363b7bb2baf0c87615f73f01aa90f5e\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

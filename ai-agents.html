@@ -88,11 +88,13 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.cli.html">citeget.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.content.html">citeget.content</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.core.html">citeget.core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.delivery.html">citeget.delivery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.extract.html">citeget.extract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.joblimit.html">citeget.joblimit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.names.html">citeget.names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.netguard.html">citeget.netguard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.number.html">citeget.number</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.openaccess.html">citeget.openaccess</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.resolve.html">citeget.resolve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.sitefind.html">citeget.sitefind</a></li>
@@ -181,6 +183,14 @@ machine-readable copies of this documentation.</p>
 </div>
 <p>Source: <a class="reference external" href="https://github.com/addaix/citeget/tree/HEAD/skills/get-books" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">skills/get-books</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
 </section>
+<section id="open-lookup">
+<h3><code class="docutils literal notranslate"><span class="pre">open-lookup</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#open-lookup" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#open-lookup'">¶</a></h3>
+<p>Search the open sources of books and articles with one query (title, author, DOI, arXiv id or ISBN) and download the chosen one, checked and resumable. Covers OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library. Use for “find me this book”, “is there a free copy of”, “download this paper”, “get this DOI”, “open access version”, “public domain book”, “where can I borrow or buy this”. For a document’s whole reference list use /acquire-references; for web pages use /fetch-resources.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">gh<span class="w"> </span>skill<span class="w"> </span>install<span class="w"> </span>addaix/citeget<span class="w"> </span>open-lookup<span class="w"> </span>--agent<span class="w"> </span>claude-code
+</span></code></pre></div>
+</div>
+<p>Source: <a class="reference external" href="https://github.com/addaix/citeget/tree/HEAD/skills/open-lookup" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">skills/open-lookup</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
+</section>
 <section id="prepare-submission">
 <h3><code class="docutils literal notranslate"><span class="pre">prepare-submission</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#prepare-submission" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#prepare-submission'">¶</a></h3>
 <p>Prepare all materials for journal submission and generate a step-by-step submission guide. Creates a submission checklist, cover letter, author metadata, and submission instructions specific to the target journal. Use when an article is ready and you need to actually submit it.</p>
@@ -234,6 +244,7 @@ machine-readable copies of this documentation.</p>
 <li><a :data-current="activeSection === '#fetch-resources'" class="reference internal" href="#fetch-resources"><code class="docutils literal notranslate"><span class="pre">fetch-resources</span></code></a></li>
 <li><a :data-current="activeSection === '#format-for-journal'" class="reference internal" href="#format-for-journal"><code class="docutils literal notranslate"><span class="pre">format-for-journal</span></code></a></li>
 <li><a :data-current="activeSection === '#get-books'" class="reference internal" href="#get-books"><code class="docutils literal notranslate"><span class="pre">get-books</span></code></a></li>
+<li><a :data-current="activeSection === '#open-lookup'" class="reference internal" href="#open-lookup"><code class="docutils literal notranslate"><span class="pre">open-lookup</span></code></a></li>
 <li><a :data-current="activeSection === '#prepare-submission'" class="reference internal" href="#prepare-submission"><code class="docutils literal notranslate"><span class="pre">prepare-submission</span></code></a></li>
 <li><a :data-current="activeSection === '#research-topic'" class="reference internal" href="#research-topic"><code class="docutils literal notranslate"><span class="pre">research-topic</span></code></a></li>
 <li><a :data-current="activeSection === '#review-article'" class="reference internal" href="#review-article"><code class="docutils literal notranslate"><span class="pre">review-article</span></code></a></li>
@@ -254,7 +265,7 @@ machine-readable copies of this documentation.</p>
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=a1310d0b"></script>
+<script src="_static/documentation_options.js?v=05498912"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

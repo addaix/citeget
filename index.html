@@ -88,11 +88,13 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.cli.html">citeget.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.content.html">citeget.content</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.core.html">citeget.core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.delivery.html">citeget.delivery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.extract.html">citeget.extract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.joblimit.html">citeget.joblimit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.names.html">citeget.names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.netguard.html">citeget.netguard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.number.html">citeget.number</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.openaccess.html">citeget.openaccess</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.rank.html">citeget.rank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.resolve.html">citeget.resolve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/citeget.sitefind.html">citeget.sitefind</a></li>
@@ -214,6 +216,55 @@
 </span></code></pre></div>
 </div>
 <p>Needs one search key in the environment: <code class="docutils literal notranslate"><span class="pre">TAVILY_API_KEY</span></code> (default), or <code class="docutils literal notranslate"><span class="pre">GOOGLE_API_KEY</span></code> with <code class="docutils literal notranslate"><span class="pre">GOOGLE_SEARCH_ENGINE_ID</span></code> (<code class="docutils literal notranslate"><span class="pre">--backend</span> <span class="pre">google</span></code>). The list is <code class="docutils literal notranslate"><span class="pre">~/.local/share/citeget/reading_list.jsonl</span></code>: public links only, no cookies or account details. <code class="docutils literal notranslate"><span class="pre">--site</span></code> takes any host, so the same command finds pages on other sites you prefer to download by hand.</p>
+</section>
+<section id="search-the-open-sources-download-the-one-you-choose">
+<h3>Search the open sources, download the one you choose<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#search-the-open-sources-download-the-one-you-choose" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#search-the-open-sources-download-the-one-you-choose'">¶</a></h3>
+<p>One search by title, author, DOI, arXiv id or ISBN, over the open sources of books and articles together; then one command to download a result:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">citeget<span class="w"> </span>lookup<span class="w"> </span><span class="s2">"pride and prejudice austen"</span>
+</span><span id="line-2">citeget<span class="w"> </span>get<span class="w"> </span><span class="m">1</span><span class="w"> </span>--to<span class="w"> </span>~/books<span class="w">                       </span><span class="c1"># number 1 of that list</span>
+</span><span id="line-3">citeget<span class="w"> </span>get<span class="w"> </span><span class="m">10</span>.1371/journal.pone.0115069<span class="w">         </span><span class="c1"># or straight from a DOI, arXiv id, ISBN or clear title</span>
+</span></code></pre></div>
+</div>
+<p>It asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library (never libgen or sci-hub), and shows one row per work:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Shown</p></th>
+<th class="head"><p>Means</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OPEN</span></code></p></td>
+<td><p>a file is offered freely by a publisher, a repository or a library</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OPEN</span> <span class="pre">page</span></code></p></td>
+<td><p>open, but only a page to open in your browser is known</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code></p></td>
+<td><p>an Internet Archive upload by a member of the public: nobody checked its rights, whatever licence it shows. Downloaded only with <code class="docutils literal notranslate"><span class="pre">--allow-unverified</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BORROW</span></code></p></td>
+<td><p>a library loan, not a download</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">open</span></code></p></td>
+<td><p>no open copy was found</p></td>
+</tr>
+</tbody>
+</table>
+<p>When the best match is not open, it prints where to borrow it or buy it. A source that did not answer is named under the list, so a short list is not mistaken for a complete one.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get</span></code> checks each file before it keeps it: its size, its checksum when the source has one, that a PDF’s pages can be counted or an EPUB’s parts read back, and that the title, DOI or arXiv id stands in it. A file that fails is refused and the next copy tried. What it could not check, for instance the title of a scan with no text, it says. Interrupted? Run the same command again: it goes on from where it stopped.</p>
+<p>No key or account is needed. Optional settings: <code class="docutils literal notranslate"><span class="pre">UNPAYWALL_EMAIL</span></code> (Unpaywall is skipped without a contact address), <code class="docutils literal notranslate"><span class="pre">OPENALEX_API_KEY</span></code>, <code class="docutils literal notranslate"><span class="pre">SEMANTIC_SCHOLAR_API_KEY</span></code>, <code class="docutils literal notranslate"><span class="pre">CORE_API_KEY</span></code> (higher rate limits), <code class="docutils literal notranslate"><span class="pre">CITEGET_DATA_DIR</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.local/share/citeget</span></code>) and <code class="docutils literal notranslate"><span class="pre">CITEGET_TORRENT_COMMAND</span></code>, a command that downloads a <code class="docutils literal notranslate"><span class="pre">.torrent</span></code> address given as its last argument and prints JSON (<code class="docutils literal notranslate"><span class="pre">complete</span></code>, <code class="docutils literal notranslate"><span class="pre">files</span></code>), used by <code class="docutils literal notranslate"><span class="pre">get</span> <span class="pre">--torrent</span></code> for Internet Archive items.</p>
+
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">citeget</span><span class="w"> </span><span class="kn">import</span> <span class="n">lookup</span><span class="p">,</span> <span class="n">obtain</span><span class="p">,</span> <span class="n">where_else</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">found</span> <span class="o">=</span> <span class="n">lookup</span><span class="p">(</span><span class="s2">"open access humanities eve"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"book"</span><span class="p">)</span>
+</span><span id="line-4"><span class="n">work</span> <span class="o">=</span> <span class="n">found</span><span class="o">.</span><span class="n">works</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-5"><span class="k">if</span> <span class="n">work</span><span class="o">.</span><span class="n">access</span> <span class="o">==</span> <span class="s2">"open"</span><span class="p">:</span>
+</span><span id="line-6">    <span class="nb">print</span><span class="p">(</span><span class="n">obtain</span><span class="p">(</span><span class="n">work</span><span class="p">,</span> <span class="s2">"~/books"</span><span class="p">)</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-7"><span class="k">else</span><span class="p">:</span>
+</span><span id="line-8">    <span class="nb">print</span><span class="p">(</span><span class="n">where_else</span><span class="p">(</span><span class="n">work</span><span class="p">))</span>
+</span></code></pre></div>
+</div>
+<p>Add a source with <code class="docutils literal notranslate"><span class="pre">register_source(name,</span> <span class="pre">function)</span></code>; a source is a function <code class="docutils literal notranslate"><span class="pre">(query,</span> <span class="pre">limit)</span> <span class="pre">-&gt;</span> <span class="pre">list[Work]</span></code>.</p>
 </section>
 <section id="python-api">
 <h3>Python API<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#python-api" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#python-api'">¶</a></h3>
@@ -342,25 +393,28 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/fetch-resources</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/open-lookup</span></code></p></td>
+<td><p>Search the open sources of books and articles, download the chosen one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/fetch-resources</span></code></p></td>
 <td><p>Download arbitrary URLs as Markdown / PDF (general)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/acquire-references</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/acquire-references</span></code></p></td>
 <td><p>Download PDFs for every reference in an academic document</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/research-topic</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/research-topic</span></code></p></td>
 <td><p>Deep literature survey with structured research brief</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/review-article</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/review-article</span></code></p></td>
 <td><p>Peer-review style critique with scored dimensions</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/check-submission-fit</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/check-submission-fit</span></code></p></td>
 <td><p>Journal venue recommendation with fit scores</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/format-for-journal</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/format-for-journal</span></code></p></td>
 <td><p>Reformat a draft for a specific journal’s requirements</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/prepare-submission</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/prepare-submission</span></code></p></td>
 <td><p>Generate cover letter, checklist, and submission guide</p></td>
 </tr>
 </tbody>
@@ -369,7 +423,7 @@
 </section>
 <section id="acquisition-strategy">
 <h2>Acquisition strategy<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#acquisition-strategy" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#acquisition-strategy'">¶</a></h2>
-<p>Which commands can touch which sources: <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">fetch</span></code> only reads the URLs you give it. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">acquire</span></code> runs the chain below by default; <code class="docutils literal notranslate"><span class="pre">--strategy</span> <span class="pre">open_access</span></code> (Python: <code class="docutils literal notranslate"><span class="pre">acquire_reference(...,</span> <span class="pre">strategy="open_access")</span></code>) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in <code class="docutils literal notranslate"><span class="pre">$UNPAYWALL_EMAIL</span></code> (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">download</span></code> and <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get-book</span></code> search libgen only and have no open-access mode.</p>
+<p>Which commands can touch which sources: <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">fetch</span></code> only reads the URLs you give it. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">acquire</span></code> runs the chain below by default; <code class="docutils literal notranslate"><span class="pre">--strategy</span> <span class="pre">open_access</span></code> (Python: <code class="docutils literal notranslate"><span class="pre">acquire_reference(...,</span> <span class="pre">strategy="open_access")</span></code>) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in <code class="docutils literal notranslate"><span class="pre">$UNPAYWALL_EMAIL</span></code> (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">download</span></code> and <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get-book</span></code> search libgen only and have no open-access mode; <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">lookup</span></code> and <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get</span></code> use open sources only.</p>
 <p>For each reference, <code class="docutils literal notranslate"><span class="pre">citeget</span></code> tries these sources in order:</p>
 <ol class="arabic simple">
 <li><p><strong>Direct URL</strong> — if the reference includes an arxiv, OpenReview, or other direct link, download the PDF.</p></li>
@@ -462,7 +516,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 08:50 UTC from <a href="https://github.com/addaix/citeget/commit/8be99afa52142e50c0fcb2107db6ea694b55d94b">8be99af</a> (main) · citeget 0.2.40 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 10:25 UTC from <a href="https://github.com/addaix/citeget/commit/956fac1f6363b7bb2baf0c87615f73f01aa90f5e">956fac1</a> (main) · citeget 0.2.41 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -471,6 +525,7 @@
 <li><a :data-current="activeSection === '#cli'" class="reference internal" href="#cli">CLI</a></li>
 <li><a :data-current="activeSection === '#numbering-keyed-citations'" class="reference internal" href="#numbering-keyed-citations">Numbering keyed citations</a></li>
 <li><a :data-current="activeSection === '#finding-scribd-and-everand-pages-you-download-by-hand'" class="reference internal" href="#finding-scribd-and-everand-pages-you-download-by-hand">Finding Scribd and Everand pages (you download by hand)</a></li>
+<li><a :data-current="activeSection === '#search-the-open-sources-download-the-one-you-choose'" class="reference internal" href="#search-the-open-sources-download-the-one-you-choose">Search the open sources, download the one you choose</a></li>
 <li><a :data-current="activeSection === '#python-api'" class="reference internal" href="#python-api">Python API</a></li>
 <li><a :data-current="activeSection === '#getting-a-specific-book'" class="reference internal" href="#getting-a-specific-book">Getting a specific book</a></li>
 <li><a :data-current="activeSection === '#download-validation'" class="reference internal" href="#download-validation">Download validation</a></li>
@@ -499,7 +554,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=a1310d0b"></script>
+<script src="_static/documentation_options.js?v=05498912"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

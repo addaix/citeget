@@ -1271,18 +1271,20 @@ Write a references.md with hyperlinks to local downloaded files.
 
 ### Modules
 
-| [`acquire_references`](citeget.acquire_references.html.md#module-citeget.acquire_references)   | Tools for acquiring academic references as PDFs.                                  |
-|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| [`article_pub`](citeget.article_pub.html.md#module-citeget.article_pub)                 | Article publication toolkit — journal profiling, checking, and formatting.        |
-| [`cli`](citeget.cli.html.md#module-citeget.cli)                                 | CLI entry points for citeget.                                                     |
-| [`content`](citeget.content.html.md#module-citeget.content)                         | Main-article extraction: strip site chrome from HTML before it becomes Markdown.  |
-| [`core`](citeget.core.html.md#module-citeget.core)                               | Core search and download logic for libgen (libgen.vg-family mirrors).             |
-| [`extract`](citeget.extract.html.md#module-citeget.extract)                         | Composable reference extraction from documents.                                   |
-| [`joblimit`](citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                        |
-| [`names`](citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                          |
-| [`netguard`](citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet. |
-| [`number`](citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
-| [`rank`](citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
-| [`resolve`](citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
-| [`sitefind`](citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.    |
-| [`validate`](citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |
+| [`acquire_references`](citeget.acquire_references.html.md#module-citeget.acquire_references)   | Tools for acquiring academic references as PDFs.                                      |
+|---------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`article_pub`](citeget.article_pub.html.md#module-citeget.article_pub)                 | Article publication toolkit — journal profiling, checking, and formatting.            |
+| [`cli`](citeget.cli.html.md#module-citeget.cli)                                 | CLI entry points for citeget.                                                         |
+| [`content`](citeget.content.html.md#module-citeget.content)                         | Main-article extraction: strip site chrome from HTML before it becomes Markdown.      |
+| [`core`](citeget.core.html.md#module-citeget.core)                               | Core search and download logic for libgen (libgen.vg-family mirrors).                 |
+| [`delivery`](citeget.delivery.html.md#module-citeget.delivery)                       | Download one open work: resume if interrupted, and check it is the right, whole file. |
+| [`extract`](citeget.extract.html.md#module-citeget.extract)                         | Composable reference extraction from documents.                                       |
+| [`joblimit`](citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                            |
+| [`names`](citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                              |
+| [`netguard`](citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet.     |
+| [`number`](citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.           |
+| [`openaccess`](citeget.openaccess.html.md#module-citeget.openaccess)                   | One search over the open sources of books and articles.                               |
+| [`rank`](citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                      |
+| [`resolve`](citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                       |
+| [`sitefind`](citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.        |
+| [`validate`](citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.        |

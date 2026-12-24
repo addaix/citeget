@@ -1,0 +1,27 @@
+citeget.delivery
+================
+
+.. automodule:: citeget.delivery
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_file
+      fetch_resumable
+      identify
+      obtain
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Obtained
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ObtainError
+   

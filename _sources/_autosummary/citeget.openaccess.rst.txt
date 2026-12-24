@@ -1,0 +1,36 @@
+citeget.openaccess
+==================
+
+.. automodule:: citeget.openaccess
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ACCESS_ORDER
+      IA_LIBRARY_COLLECTIONS
+      SOURCES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      load_last
+      lookup
+      merge_works
+      parse_query
+      register_source
+      save_last
+      where_else
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      FileLink
+      Found
+      Pointer
+      Query
+      Work
+   

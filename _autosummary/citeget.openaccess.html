@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html :class="{ 'dark' : darkMode === true }" data-content_root="../" lang="en" x-data="{ darkMode: $persist(window.matchMedia('(prefers-color-scheme: dark)').matches), activeSection: ''}">
+<head>
+<script>
+    (function () {
+      // Set initial color scheme
+      if ((localStorage.getItem("_x_darkMode") === "true") || (window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+      }
+
+      // Watch for media preference changes
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+        localStorage.setItem("_x_darkMode", event.matches);
+        document.documentElement.classList.toggle("dark", event.matches);
+      });
+    })();
+  </script>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta charset="utf-8"/>
+<meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color"/>
+<meta content="#030711" media="(prefers-color-scheme: dark)" name="theme-color"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link href="citeget.openaccess.html.md" rel="alternate" type="text/markdown"/>
+<link href="../llms.txt" rel="describedby" type="text/markdown"/>
+<link href="citeget.openaccess.html.md" rel="alternate" type="text/markdown"/>
+<link href="llms.txt" rel="describedby"/>
+<title>citeget.openaccess | citeget</title>
+<meta content="citeget.openaccess | citeget" property="og:title"/>
+<meta content="citeget.openaccess | citeget" name="twitter:title"/>
+<link href="../_static/pygments.css?v=d75fae25" rel="stylesheet" type="text/css"/>
+<link href="../_static/theme.css?v=009055c6" rel="stylesheet" type="text/css"/>
+<link href="../_static/sphinx_autodoc_typehints.css?v=057ac668" rel="stylesheet" type="text/css"/>
+<link href="../_static/copybutton.css?v=76b2166b" rel="stylesheet" type="text/css"/>
+<link href="../_static/epythet.css?v=d5d61ea0" rel="stylesheet" type="text/css"/>
+<link href="../search.html" rel="search" title="Search"/>
+<link href="../genindex.html" rel="index" title="Index"/>
+<link href="citeget.rank.html" rel="next" title="citeget.rank"/>
+<link href="citeget.number.html" rel="prev" title="citeget.number"/>
+</head>
+<body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
+<div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
+      Skip to content
+    </a><header class="sticky top-0 z-40 w-full border-b shadow-xs border-border bg-background/90 backdrop-blur"><div class="container flex items-center h-14">
+<div class="hidden mr-4 md:flex">
+<a class="flex items-center mr-6" href="../index.html"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">citeget</span>
+</a><nav class="flex items-center gap-6 text-sm font-medium">
+<a class="transition-colors hover:text-foreground/80 text-foreground/60" href="https://github.com/addaix/citeget" rel="noopener nofollow">GitHub</a>
+</nav></div><button @click="showSidebar = true" class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden" type="button">
+<svg aria-hidden="true" fill="currentColor" height="24" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M152.587 825.087q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440Zm0-203.587q-19.152 0-32.326-13.174T107.087 576q0-19.152 13.174-32.326t32.326-13.174h320q19.152 0 32.326 13.174T518.087 576q0 19.152-13.174 32.326T472.587 621.5h-320Zm0-203.587q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440ZM708.913 576l112.174 112.174q12.674 12.674 12.674 31.826t-12.674 31.826Q808.413 764.5 789.261 764.5t-31.826-12.674l-144-144Q600 594.391 600 576t13.435-31.826l144-144q12.674-12.674 31.826-12.674t31.826 12.674q12.674 12.674 12.674 31.826t-12.674 31.826L708.913 576Z"></path>
+</svg>
+<span class="sr-only">Toggle navigation menu</span>
+</button>
+<div class="flex items-center justify-between flex-1 gap-2 sm:gap-4 md:justify-end">
+<div class="flex-1 w-full md:w-auto md:flex-none"><form @keydown.k.window.meta="$refs.search.focus()" action="../search.html" class="relative flex items-center group" id="searchbox" method="get">
+<input aria-label="Search the docs" class="inline-flex items-center font-medium transition-colors bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background border border-input hover:bg-accent focus:bg-accent hover:text-accent-foreground focus:text-accent-foreground hover:placeholder-accent-foreground py-2 px-4 relative h-9 w-full justify-start rounded-[0.5rem] text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64" id="search-input" name="q" placeholder="Search ..." type="search" x-ref="search"/>
+<kbd class="pointer-events-none absolute right-1.5 top-2 hidden h-5 select-none text-muted-foreground items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex group-hover:bg-accent group-hover:text-accent-foreground">
+<span class="text-xs">⌘</span>
+    K
+  </kbd>
+</form>
+</div>
+<nav class="flex items-center gap-1">
+<button @click="darkMode = !darkMode" class="relative inline-flex items-center justify-center px-0 text-sm font-medium transition-colors rounded-md hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Toggle color scheme" type="button">
+<svg class="absolute transition-all scale-100 rotate-0 dark:-rotate-90 dark:scale-0" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 685q45.456 0 77.228-31.772Q589 621.456 589 576q0-45.456-31.772-77.228Q525.456 467 480 467q-45.456 0-77.228 31.772Q371 530.544 371 576q0 45.456 31.772 77.228Q434.544 685 480 685Zm0 91q-83 0-141.5-58.5T280 576q0-83 58.5-141.5T480 376q83 0 141.5 58.5T680 576q0 83-58.5 141.5T480 776ZM80 621.5q-19.152 0-32.326-13.174T34.5 576q0-19.152 13.174-32.326T80 530.5h80q19.152 0 32.326 13.174T205.5 576q0 19.152-13.174 32.326T160 621.5H80Zm720 0q-19.152 0-32.326-13.174T754.5 576q0-19.152 13.174-32.326T800 530.5h80q19.152 0 32.326 13.174T925.5 576q0 19.152-13.174 32.326T880 621.5h-80Zm-320-320q-19.152 0-32.326-13.174T434.5 256v-80q0-19.152 13.174-32.326T480 130.5q19.152 0 32.326 13.174T525.5 176v80q0 19.152-13.174 32.326T480 301.5Zm0 720q-19.152 0-32.326-13.17Q434.5 995.152 434.5 976v-80q0-19.152 13.174-32.326T480 850.5q19.152 0 32.326 13.174T525.5 896v80q0 19.152-13.174 32.33-13.174 13.17-32.326 13.17ZM222.174 382.065l-43-42Q165.5 327.391 166 308.239t13.174-33.065q13.435-13.674 32.587-13.674t32.065 13.674l42.239 43q12.674 13.435 12.555 31.706-.12 18.272-12.555 31.946-12.674 13.674-31.445 13.413-18.772-.261-32.446-13.174Zm494 494.761-42.239-43q-12.674-13.435-12.674-32.087t12.674-31.565Q686.609 756.5 705.38 757q18.772.5 32.446 13.174l43 41.761Q794.5 824.609 794 843.761t-13.174 33.065Q767.391 890.5 748.239 890.5t-32.065-13.674Zm-42-494.761Q660.5 369.391 661 350.62q.5-18.772 13.174-32.446l41.761-43Q728.609 261.5 747.761 262t33.065 13.174q13.674 13.435 13.674 32.587t-13.674 32.065l-43 42.239q-13.435 12.674-31.706 12.555-18.272-.12-31.946-12.555Zm-495 494.761Q165.5 863.391 165.5 844.239t13.674-32.065l43-42.239q13.435-12.674 32.087-12.674t31.565 12.674Q299.5 782.609 299 801.38q-.5 18.772-13.174 32.446l-41.761 43Q231.391 890.5 212.239 890t-33.065-13.174ZM480 576Z"></path>
+</svg>
+<svg class="absolute transition-all scale-0 rotate-90 dark:rotate-0 dark:scale-100" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 936q-151 0-255.5-104.5T120 576q0-138 90-239.5T440 218q25-3 39 18t-1 44q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q21-14 43-1.5t19 39.5q-14 138-117.5 229T480 936Zm0-80q88 0 158-48.5T740 681q-20 5-40 8t-40 3q-123 0-209.5-86.5T364 396q0-20 3-40t8-40q-78 32-126.5 102T200 576q0 116 82 198t198 82Zm-10-270Z"></path>
+</svg>
+</button>
+</nav>
+</div>
+</div>
+</header>
+<div class="flex-1"><div class="container md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10"><aside :aria-hidden="!showSidebar" :class="{ 'translate-x-0': showSidebar }" class="fixed inset-y-0 left-0 md:top-14 z-50 md:z-30 bg-background md:bg-transparent transition-all duration-100 -translate-x-full md:translate-x-0 ml-0 p-6 md:p-0 md:-ml-2 md:h-[calc(100vh-3.5rem)] w-5/6 md:w-full overflow-y-auto border-r border-border md:sticky" id="left-sidebar">
+<a class="justify-start text-sm md:!hidden bg-background" href="../index.html"><span class="font-bold text-clip whitespace-nowrap">citeget</span>
+</a>
+<div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
+<div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
+<a href="https://github.com/addaix/citeget" rel="nofollow noopener">GitHub</a>
+</nav><nav class="table w-full min-w-full my-6 lg:my-8">
+<ul class="current">
+<li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
+<li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="citeget.html">citeget<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="citeget.acquire_references.html">citeget.acquire_references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.article_pub.html">citeget.article_pub</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.cli.html">citeget.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.content.html">citeget.content</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.core.html">citeget.core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.delivery.html">citeget.delivery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.extract.html">citeget.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.joblimit.html">citeget.joblimit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.names.html">citeget.names</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.netguard.html">citeget.netguard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.number.html">citeget.number</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">citeget.openaccess</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.rank.html">citeget.rank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.resolve.html">citeget.resolve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.sitefind.html">citeget.sitefind</a></li>
+<li class="toctree-l3"><a class="reference internal" href="citeget.validate.html">citeget.validate</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<button @click="showSidebar = false" class="absolute md:hidden right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100" type="button">
+<svg class="h-4 w-4" fill="currentColor" height="24" stroke="none" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 632 284 828q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536 576l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480 632Z"></path>
+</svg>
+</button>
+</aside>
+<main class="relative py-6 lg:gap-10 lg:py-8 xl:grid xl:grid-cols-[1fr_300px]">
+<div class="w-full min-w-0 mx-auto">
+<nav aria-label="breadcrumbs" class="flex items-center mb-4 space-x-1 text-sm text-muted-foreground">
+<a class="overflow-hidden text-ellipsis whitespace-nowrap hover:text-foreground" href="../index.html">
+<span class="hidden md:inline">citeget</span>
+<svg aria-label="Home" class="md:hidden" fill="currentColor" height="18" stroke="none" viewbox="0 96 960 960" width="18" xmlns="http://www.w3.org/2000/svg">
+<path d="M240 856h120V616h240v240h120V496L480 316 240 496v360Zm-80 80V456l320-240 320 240v480H520V696h-80v240H160Zm320-350Z"></path>
+</svg>
+</a>
+<div class="mr-1">/</div><a class="hover:text-foreground overflow-hidden text-ellipsis whitespace-nowrap" href="../api.html">API reference</a>
+<div class="mr-1">/</div><a class="hover:text-foreground overflow-hidden text-ellipsis whitespace-nowrap" href="citeget.html">citeget</a>
+<div class="mr-1">/</div><span aria-current="page" class="font-medium text-foreground overflow-hidden text-ellipsis whitespace-nowrap">citeget.openaccess</span>
+</nav>
+<div id="content" role="main">
+<section id="module-citeget.openaccess">
+<span id="citeget-openaccess"></span><h1>citeget.openaccess<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-citeget.openaccess">¶</a></h1>
+<p>One search over the open sources of books and articles.</p>
+<p>Type a title, an author, a DOI, an arXiv id or an ISBN; every source in
+<a class="reference internal" href="#citeget.openaccess.SOURCES" title="citeget.openaccess.SOURCES"><code class="xref py py-data docutils literal notranslate"><span class="pre">SOURCES</span></code></a> is asked at once, and what they answer is merged into one list
+with one row per work:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">citeget.openaccess</span><span class="w"> </span><span class="kn">import</span> <span class="n">lookup</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">found</span> <span class="o">=</span> <span class="n">lookup</span><span class="p">(</span><span class="s2">"pride and prejudice austen"</span><span class="p">)</span>
+</span><span id="line-4"><span class="k">for</span> <span class="n">work</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">works</span><span class="p">:</span>
+</span><span id="line-5">    <span class="nb">print</span><span class="p">(</span><span class="n">work</span><span class="o">.</span><span class="n">access</span><span class="p">,</span> <span class="n">work</span><span class="o">.</span><span class="n">title</span><span class="p">,</span> <span class="n">work</span><span class="o">.</span><span class="n">sources</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<p>Each <a class="reference internal" href="#citeget.openaccess.Work" title="citeget.openaccess.Work"><code class="xref py py-class docutils literal notranslate"><span class="pre">Work</span></code></a> says how it can be had (<a class="reference internal" href="#citeget.openaccess.ACCESS_ORDER" title="citeget.openaccess.ACCESS_ORDER"><code class="xref py py-data docutils literal notranslate"><span class="pre">ACCESS_ORDER</span></code></a>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">open</span></code>: a source that vets what it lists offers the file, freely.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unverified</span></code>: an Internet Archive upload by a member of the public. Whatever
+licence it shows was typed by the uploader, so nothing downloads it unasked.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">borrow</span></code>: a library loan, not a download.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">closed</span></code>: the work is known, and no open copy of it was found.</p></li>
+</ul>
+<p>When nothing is <code class="docutils literal notranslate"><span class="pre">open</span></code>, <a class="reference internal" href="#citeget.openaccess.where_else" title="citeget.openaccess.where_else"><code class="xref py py-func docutils literal notranslate"><span class="pre">where_else()</span></code></a> gives pages to borrow or buy it.
+Downloading is <a class="reference internal" href="citeget.delivery.html#module-citeget.delivery" title="citeget.delivery"><code class="xref py py-mod docutils literal notranslate"><span class="pre">citeget.delivery</span></code></a>’s job.</p>
+<p>This module never contacts libgen or sci-hub: only the hosts of its sources.</p>
+<p>A source is a function <code class="docutils literal notranslate"><span class="pre">(Query,</span> <span class="pre">limit)</span> <span class="pre">-&gt;</span> <span class="pre">list[Work]</span></code>: add one with
+<a class="reference internal" href="#citeget.openaccess.register_source" title="citeget.openaccess.register_source"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_source()</span></code></a>. One that fails or is rate limited never fails the
+search; the reason is in <code class="xref py py-attr docutils literal notranslate"><span class="pre">Found.problems</span></code>, so a short list is never
+mistaken for a complete one.</p>
+<p>Optional settings, all environment variables: <code class="docutils literal notranslate"><span class="pre">UNPAYWALL_EMAIL</span></code> (Unpaywall
+refuses to answer without a contact address, so it is skipped when unset),
+<code class="docutils literal notranslate"><span class="pre">OPENALEX_API_KEY</span></code>, <code class="docutils literal notranslate"><span class="pre">SEMANTIC_SCHOLAR_API_KEY</span></code> and <code class="docutils literal notranslate"><span class="pre">CORE_API_KEY</span></code> (higher
+rate limits), <code class="docutils literal notranslate"><span class="pre">CITEGET_DATA_DIR</span></code> (where the Gutenberg catalogue and the last
+search are kept).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_query</span><span class="p">(</span><span class="s2">"https://doi.org/10.1371/journal.pone.0115069"</span><span class="p">)</span><span class="o">.</span><span class="n">doi</span>
+</span><span id="line-2"><span class="go">'10.1371/journal.pone.0115069'</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_query</span><span class="p">(</span><span class="s2">"978-0-262-03384-8"</span><span class="p">)</span><span class="o">.</span><span class="n">isbn</span>
+</span><span id="line-4"><span class="go">'9780262033848'</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_query</span><span class="p">(</span><span class="s2">"arXiv:1706.03762v5"</span><span class="p">)</span><span class="o">.</span><span class="n">arxiv_id</span>
+</span><span id="line-6"><span class="go">'1706.03762'</span>
+</span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span> <span class="o">=</span> <span class="n">parse_query</span><span class="p">(</span><span class="s2">"origin of species darwin 1859"</span><span class="p">)</span>
+</span><span id="line-8"><span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">asked</span><span class="o">.</span><span class="n">year</span>
+</span><span id="line-9"><span class="go">('origin of species darwin', '1859')</span>
+</span><span id="line-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_query</span><span class="p">(</span><span class="s2">"orwell 1984"</span><span class="p">)</span><span class="o">.</span><span class="n">text</span>
+</span><span id="line-11"><span class="go">'orwell 1984'</span>
+</span></code></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.ACCESS_ORDER" title="citeget.openaccess.ACCESS_ORDER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ACCESS_ORDER</span></code></a></p></td>
+<td><p>How a work can be had, best first.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.IA_LIBRARY_COLLECTIONS" title="citeget.openaccess.IA_LIBRARY_COLLECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IA_LIBRARY_COLLECTIONS</span></code></a></p></td>
+<td><p>Internet Archive collections filled by libraries and by Project Gutenberg.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.SOURCES" title="citeget.openaccess.SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOURCES</span></code></a></p></td>
+<td><p>Every source asked by default, by name.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.load_last" title="citeget.openaccess.load_last"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_last</span></code></a>()</p></td>
+<td><p>The search kept by <a class="reference internal" href="#citeget.openaccess.save_last" title="citeget.openaccess.save_last"><code class="xref py py-func docutils literal notranslate"><span class="pre">save_last()</span></code></a>; <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#LookupError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">LookupError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> if there is none.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.lookup" title="citeget.openaccess.lookup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lookup</span></code></a>(query, *[, kind, limit, sources, workers])</p></td>
+<td><p>Ask every source for <em>query</em> and return one merged, ranked list.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.merge_works" title="citeget.openaccess.merge_works"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_works</span></code></a>(works)</p></td>
+<td><p>One row per work, in the order first seen.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.parse_query" title="citeget.openaccess.parse_query"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_query</span></code></a>(text, *[, kind])</p></td>
+<td><p>Read <em>text</em> as a DOI, an arXiv id or an ISBN, else as words.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.register_source" title="citeget.openaccess.register_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_source</span></code></a>(name, source)</p></td>
+<td><p>Add a source, or replace the one of that name.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.save_last" title="citeget.openaccess.save_last"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_last</span></code></a>(found)</p></td>
+<td><p>Keep <em>found</em> so that <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get</span> <span class="pre">2</span></code> knows which work is number 2.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.where_else" title="citeget.openaccess.where_else"><code class="xref py py-obj docutils literal notranslate"><span class="pre">where_else</span></code></a>(work)</p></td>
+<td><p>Pages to borrow or buy <em>work</em>.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.FileLink" title="citeget.openaccess.FileLink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FileLink</span></code></a>([url, format, source, size, md5, ...])</p></td>
+<td><p>One downloadable file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.Found" title="citeget.openaccess.Found"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Found</span></code></a>(query[, works, problems])</p></td>
+<td><p>The answer to one search.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.Pointer" title="citeget.openaccess.Pointer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pointer</span></code></a>(how, where, url)</p></td>
+<td><p>A page where a work that is not open can be borrowed or bought.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#citeget.openaccess.Query" title="citeget.openaccess.Query"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Query</span></code></a>([text, doi, isbn, arxiv_id, kind, year])</p></td>
+<td><p>What the user typed, read as an identifier or as words.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#citeget.openaccess.Work" title="citeget.openaccess.Work"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Work</span></code></a>(title[, authors, year, kind, access, ...])</p></td>
+<td><p>One book or article, with every open file the sources gave for it.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py data">
+<dt class="sig sig-object py" id="citeget.openaccess.ACCESS_ORDER">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">ACCESS_ORDER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('open',</span> <span class="pre">'unverified',</span> <span class="pre">'borrow',</span> <span class="pre">'closed')</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.ACCESS_ORDER" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.ACCESS_ORDER'">¶</a></dt>
+<dd><p>How a work can be had, best first.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.openaccess.FileLink">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">FileLink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pdf'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">md5</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_pages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#FileLink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.FileLink" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.FileLink'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>One downloadable file. <code class="docutils literal notranslate"><span class="pre">item</span></code> names an Internet Archive item to look inside.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.openaccess.Found">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">Found</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">works</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problems</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#Found"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.Found" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.Found'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>The answer to one search.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="citeget.openaccess.Found.is_clear">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">is_clear</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">bool</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.Found.is_clear" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.Found.is_clear'">¶</a></dt>
+<dd><p>Whether the first work is plainly the one meant, and no other is as good.</p>
+</dd></dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="citeget.openaccess.IA_LIBRARY_COLLECTIONS">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">IA_LIBRARY_COLLECTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'americana',</span> <span class="pre">'biodiversity',</span> <span class="pre">'blc',</span> <span class="pre">'bostonpubliclibrary',</span> <span class="pre">'cdl',</span> <span class="pre">'cornell',</span> <span class="pre">'europeanlibraries',</span> <span class="pre">'fedlink',</span> <span class="pre">'getty',</span> <span class="pre">'gutenberg',</span> <span class="pre">'harvard_university',</span> <span class="pre">'internetarchivebooks',</span> <span class="pre">'library_of_congress',</span> <span class="pre">'medicalheritagelibrary',</span> <span class="pre">'nationallibraryofscotland',</span> <span class="pre">'newyorkpubliclibrary',</span> <span class="pre">'princeton',</span> <span class="pre">'smithsonian',</span> <span class="pre">'toronto',</span> <span class="pre">'unclibraries',</span> <span class="pre">'university_of_illinois_urbana-champaign',</span> <span class="pre">'wellcomelibrary',</span> <span class="pre">'yale_university'})</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.IA_LIBRARY_COLLECTIONS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.IA_LIBRARY_COLLECTIONS'">¶</a></dt>
+<dd><p>Internet Archive collections filled by libraries and by Project Gutenberg. Anyone
+can upload to the rest, and type any year, title or licence there.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.openaccess.Pointer">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">Pointer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">how</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#Pointer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.Pointer" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.Pointer'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A page where a work that is not open can be borrowed or bought.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.openaccess.Query">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">Query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doi</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">isbn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arxiv_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#Query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.Query" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.Query'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>What the user typed, read as an identifier or as words.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="citeget.openaccess.SOURCES">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">SOURCES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">dict</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">Callable</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#citeget.openaccess.Query" title="citeget.openaccess.Query"><span class="pre">Query</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">int</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">list</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#citeget.openaccess.Work" title="citeget.openaccess.Work"><span class="pre">Work</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'CORE':</span> <span class="pre">&lt;function</span> <span class="pre">core&gt;,</span> <span class="pre">'DOAB/OAPEN':</span> <span class="pre">&lt;function</span> <span class="pre">doab_oapen&gt;,</span> <span class="pre">'Internet</span> <span class="pre">Archive':</span> <span class="pre">&lt;function</span> <span class="pre">internet_archive&gt;,</span> <span class="pre">'Open</span> <span class="pre">Library':</span> <span class="pre">&lt;function</span> <span class="pre">open_library&gt;,</span> <span class="pre">'OpenAlex':</span> <span class="pre">&lt;function</span> <span class="pre">openalex&gt;,</span> <span class="pre">'Project</span> <span class="pre">Gutenberg':</span> <span class="pre">&lt;function</span> <span class="pre">gutenberg&gt;,</span> <span class="pre">'Semantic</span> <span class="pre">Scholar':</span> <span class="pre">&lt;function</span> <span class="pre">semantic_scholar&gt;,</span> <span class="pre">'Standard</span> <span class="pre">Ebooks':</span> <span class="pre">&lt;function</span> <span class="pre">standard_ebooks&gt;,</span> <span class="pre">'Unpaywall':</span> <span class="pre">&lt;function</span> <span class="pre">unpaywall&gt;,</span> <span class="pre">'arXiv':</span> <span class="pre">&lt;function</span> <span class="pre">arxiv&gt;}</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.SOURCES" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.SOURCES'">¶</a></dt>
+<dd><p>Every source asked by default, by name.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="citeget.openaccess.Work">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">Work</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">authors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'article'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">access</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'closed'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doi</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arxiv_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">isbns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">license</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">page</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">open_pages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">borrow_page</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#Work"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.Work" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.Work'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>One book or article, with every open file the sources gave for it.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.load_last">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">load_last</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#load_last"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.load_last" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.load_last'">¶</a></dt>
+<dd><p>The search kept by <a class="reference internal" href="#citeget.openaccess.save_last" title="citeget.openaccess.save_last"><code class="xref py py-func docutils literal notranslate"><span class="pre">save_last()</span></code></a>; <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#LookupError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">LookupError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> if there is none.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#citeget.openaccess.Found" title="citeget.openaccess.Found"><code class="xref py py-class docutils literal notranslate"><span class="pre">Found</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.lookup">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">lookup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#lookup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.lookup" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.lookup'">¶</a></dt>
+<dd><p>Ask every source for <em>query</em> and return one merged, ranked list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>query</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> | <a class="reference internal" href="#citeget.openaccess.Query" title="citeget.openaccess.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a></span>) – Words (title, author, or both), a DOI, an arXiv id or an ISBN.</p></li>
+<li><p><strong>kind</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – <code class="docutils literal notranslate"><span class="pre">"book"</span></code> or <code class="docutils literal notranslate"><span class="pre">"article"</span></code>; empty for both.</p></li>
+<li><p><strong>limit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – Most works to return.</p></li>
+<li><p><strong>sources</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></span>) – Names from <a class="reference internal" href="#citeget.openaccess.SOURCES" title="citeget.openaccess.SOURCES"><code class="xref py py-data docutils literal notranslate"><span class="pre">SOURCES</span></code></a> (default: all).</p></li>
+<li><p><strong>workers</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span>) – How many sources are asked at the same time.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#citeget.openaccess.Found" title="citeget.openaccess.Found"><code class="xref py py-class docutils literal notranslate"><span class="pre">Found</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.merge_works">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">merge_works</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">works</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#merge_works"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.merge_works" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.merge_works'">¶</a></dt>
+<dd><p>One row per work, in the order first seen.</p>
+<p>A public upload never lends its files to an <code class="docutils literal notranslate"><span class="pre">open</span></code> row, so choosing an open
+work can never download an unverified file.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">Work</span><span class="p">(</span><span class="s2">"Dubliners"</span><span class="p">,</span> <span class="s2">"Joyce, James"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"book"</span><span class="p">,</span> <span class="n">access</span><span class="o">=</span><span class="s2">"open"</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,))</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">b</span> <span class="o">=</span> <span class="n">Work</span><span class="p">(</span><span class="s2">"Dubliners"</span><span class="p">,</span> <span class="s2">"James Joyce"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"book"</span><span class="p">,</span> <span class="n">access</span><span class="o">=</span><span class="s2">"borrow"</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">(</span><span class="s2">"B"</span><span class="p">,))</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">w</span><span class="o">.</span><span class="n">access</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">sources</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">merge_works</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">])]</span>
+</span><span id="line-4"><span class="go">[('open', ('A', 'B'))]</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference internal" href="#citeget.openaccess.Work" title="citeget.openaccess.Work"><code class="xref py py-class docutils literal notranslate"><span class="pre">Work</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.parse_query">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">parse_query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#parse_query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.parse_query" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.parse_query'">¶</a></dt>
+<dd><p>Read <em>text</em> as a DOI, an arXiv id or an ISBN, else as words.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#citeget.openaccess.Query" title="citeget.openaccess.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.register_source">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">register_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#register_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.register_source" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.register_source'">¶</a></dt>
+<dd><p>Add a source, or replace the one of that name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.save_last">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">save_last</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">found</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#save_last"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.save_last" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.save_last'">¶</a></dt>
+<dd><p>Keep <em>found</em> so that <code class="docutils literal notranslate"><span class="pre">citeget</span> <span class="pre">get</span> <span class="pre">2</span></code> knows which work is number 2.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="citeget.openaccess.where_else">
+<span class="sig-prename descclassname"><span class="pre">citeget.openaccess.</span></span><span class="sig-name descname"><span class="pre">where_else</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">work</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/citeget/openaccess.html#where_else"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#citeget.openaccess.where_else" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#citeget.openaccess.where_else'">¶</a></dt>
+<dd><p>Pages to borrow or buy <em>work</em>. They are searches to open by hand, not checked.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">where</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">where_else</span><span class="p">(</span><span class="n">Work</span><span class="p">(</span><span class="s2">"Deep learning"</span><span class="p">,</span> <span class="n">doi</span><span class="o">=</span><span class="s2">"10.1038/nature14539"</span><span class="p">))]</span>
+</span><span id="line-2"><span class="go">['WorldCat (libraries near you)', 'the publisher']</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference internal" href="#citeget.openaccess.Pointer" title="citeget.openaccess.Pointer"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pointer</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+</section>
+</div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
+<div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
+<ul>
+<li><a :data-current="activeSection === '#citeget.openaccess.ACCESS_ORDER'" class="reference internal" href="#citeget.openaccess.ACCESS_ORDER"><code class="docutils literal notranslate"><span class="pre">ACCESS_ORDER</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.FileLink'" class="reference internal" href="#citeget.openaccess.FileLink"><code class="docutils literal notranslate"><span class="pre">FileLink</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.Found'" class="reference internal" href="#citeget.openaccess.Found"><code class="docutils literal notranslate"><span class="pre">Found</span></code></a><ul>
+<li><a :data-current="activeSection === '#citeget.openaccess.Found.is_clear'" class="reference internal" href="#citeget.openaccess.Found.is_clear"><code class="docutils literal notranslate"><span class="pre">Found.is_clear</span></code></a></li>
+</ul>
+</li>
+<li><a :data-current="activeSection === '#citeget.openaccess.IA_LIBRARY_COLLECTIONS'" class="reference internal" href="#citeget.openaccess.IA_LIBRARY_COLLECTIONS"><code class="docutils literal notranslate"><span class="pre">IA_LIBRARY_COLLECTIONS</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.Pointer'" class="reference internal" href="#citeget.openaccess.Pointer"><code class="docutils literal notranslate"><span class="pre">Pointer</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.Query'" class="reference internal" href="#citeget.openaccess.Query"><code class="docutils literal notranslate"><span class="pre">Query</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.SOURCES'" class="reference internal" href="#citeget.openaccess.SOURCES"><code class="docutils literal notranslate"><span class="pre">SOURCES</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.Work'" class="reference internal" href="#citeget.openaccess.Work"><code class="docutils literal notranslate"><span class="pre">Work</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.load_last'" class="reference internal" href="#citeget.openaccess.load_last"><code class="docutils literal notranslate"><span class="pre">load_last()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.lookup'" class="reference internal" href="#citeget.openaccess.lookup"><code class="docutils literal notranslate"><span class="pre">lookup()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.merge_works'" class="reference internal" href="#citeget.openaccess.merge_works"><code class="docutils literal notranslate"><span class="pre">merge_works()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.parse_query'" class="reference internal" href="#citeget.openaccess.parse_query"><code class="docutils literal notranslate"><span class="pre">parse_query()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.register_source'" class="reference internal" href="#citeget.openaccess.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.save_last'" class="reference internal" href="#citeget.openaccess.save_last"><code class="docutils literal notranslate"><span class="pre">save_last()</span></code></a></li>
+<li><a :data-current="activeSection === '#citeget.openaccess.where_else'" class="reference internal" href="#citeget.openaccess.where_else"><code class="docutils literal notranslate"><span class="pre">where_else()</span></code></a></li>
+</ul>
+</div>
+</aside>
+</main>
+</div>
+</div><footer class="py-6 border-t border-border md:py-0">
+<div class="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
+<div class="flex flex-col items-center gap-4 px-8 md:flex-row md:gap-2 md:px-0">
+<p class="text-sm leading-loose text-center text-muted-foreground md:text-left"></p>
+</div>
+</div>
+</footer>
+</div>
+<script src="../_static/documentation_options.js?v=05498912"></script>
+<script src="../_static/doctools.js?v=fd6eb6e6"></script>
+<script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+<script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+<script src="../_static/copybutton.js?v=fd10adb8"></script>
+<script defer="defer" src="../_static/theme.js?v=49cc6205"></script>
+</body>
+</html>

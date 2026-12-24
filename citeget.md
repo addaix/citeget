@@ -1,4 +1,4 @@
-> built 2026-12-24 08:50 UTC from 8be99af (main) · citeget 0.2.40. Details: build_info.json
+> built 2026-12-24 10:25 UTC from 956fac1 (main) · citeget 0.2.41. Details: build_info.json
 
 # index.html.md
 
@@ -110,6 +110,45 @@ citeget shelf                                             # the saved list; `she
 ```
 
 Needs one search key in the environment: `TAVILY_API_KEY` (default), or `GOOGLE_API_KEY` with `GOOGLE_SEARCH_ENGINE_ID` (`--backend google`). The list is `~/.local/share/citeget/reading_list.jsonl`: public links only, no cookies or account details. `--site` takes any host, so the same command finds pages on other sites you prefer to download by hand.
+
+### Search the open sources, download the one you choose
+
+One search by title, author, DOI, arXiv id or ISBN, over the open sources of books and articles together; then one command to download a result:
+
+```bash
+citeget lookup "pride and prejudice austen"
+citeget get 1 --to ~/books                       # number 1 of that list
+citeget get 10.1371/journal.pone.0115069         # or straight from a DOI, arXiv id, ISBN or clear title
+```
+
+It asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library (never libgen or sci-hub), and shows one row per work:
+
+| Shown        | Means                                                                                                                                                 |
+|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `OPEN`       | a file is offered freely by a publisher, a repository or a library                                                                                    |
+| `OPEN page`  | open, but only a page to open in your browser is known                                                                                                |
+| `UNVERIFIED` | an Internet Archive upload by a member of the public: nobody checked its rights, whatever licence it shows. Downloaded only with `--allow-unverified` |
+| `BORROW`     | a library loan, not a download                                                                                                                        |
+| `not open`   | no open copy was found                                                                                                                                |
+
+When the best match is not open, it prints where to borrow it or buy it. A source that did not answer is named under the list, so a short list is not mistaken for a complete one.
+
+`get` checks each file before it keeps it: its size, its checksum when the source has one, that a PDF’s pages can be counted or an EPUB’s parts read back, and that the title, DOI or arXiv id stands in it. A file that fails is refused and the next copy tried. What it could not check, for instance the title of a scan with no text, it says. Interrupted? Run the same command again: it goes on from where it stopped.
+
+No key or account is needed. Optional settings: `UNPAYWALL_EMAIL` (Unpaywall is skipped without a contact address), `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `CORE_API_KEY` (higher rate limits), `CITEGET_DATA_DIR` (default `~/.local/share/citeget`) and `CITEGET_TORRENT_COMMAND`, a command that downloads a `.torrent` address given as its last argument and prints JSON (`complete`, `files`), used by `get --torrent` for Internet Archive items.
+
+```python
+from citeget import lookup, obtain, where_else
+
+found = lookup("open access humanities eve", kind="book")
+work = found.works[0]
+if work.access == "open":
+    print(obtain(work, "~/books").path)
+else:
+    print(where_else(work))
+```
+
+Add a source with `register_source(name, function)`; a source is a function `(query, limit) -> list[Work]`.
 
 ### Python API
 
@@ -242,19 +281,20 @@ gh skill install thorwhalen/citeget acquire-references
 
 Available skills:
 
-| Skill                   | What it does                                              |
-|-------------------------|-----------------------------------------------------------|
-| `/fetch-resources`      | Download arbitrary URLs as Markdown / PDF (general)       |
-| `/acquire-references`   | Download PDFs for every reference in an academic document |
-| `/research-topic`       | Deep literature survey with structured research brief     |
-| `/review-article`       | Peer-review style critique with scored dimensions         |
-| `/check-submission-fit` | Journal venue recommendation with fit scores              |
-| `/format-for-journal`   | Reformat a draft for a specific journal’s requirements    |
-| `/prepare-submission`   | Generate cover letter, checklist, and submission guide    |
+| Skill                   | What it does                                                           |
+|-------------------------|------------------------------------------------------------------------|
+| `/open-lookup`          | Search the open sources of books and articles, download the chosen one |
+| `/fetch-resources`      | Download arbitrary URLs as Markdown / PDF (general)                    |
+| `/acquire-references`   | Download PDFs for every reference in an academic document              |
+| `/research-topic`       | Deep literature survey with structured research brief                  |
+| `/review-article`       | Peer-review style critique with scored dimensions                      |
+| `/check-submission-fit` | Journal venue recommendation with fit scores                           |
+| `/format-for-journal`   | Reformat a draft for a specific journal’s requirements                 |
+| `/prepare-submission`   | Generate cover letter, checklist, and submission guide                 |
 
 ## Acquisition strategy
 
-Which commands can touch which sources: `citeget fetch` only reads the URLs you give it. `citeget acquire` runs the chain below by default; `--strategy open_access` (Python: `acquire_reference(..., strategy="open_access")`) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in `$UNPAYWALL_EMAIL` (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. `citeget download` and `citeget get-book` search libgen only and have no open-access mode.
+Which commands can touch which sources: `citeget fetch` only reads the URLs you give it. `citeget acquire` runs the chain below by default; `--strategy open_access` (Python: `acquire_reference(..., strategy="open_access")`) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in `$UNPAYWALL_EMAIL` (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. `citeget download` and `citeget get-book` search libgen only and have no open-access mode; `citeget lookup` and `citeget get` use open sources only.
 
 For each reference, `citeget` tries these sources in order:
 
@@ -1651,21 +1691,23 @@ Write a references.md with hyperlinks to local downloaded files.
 
 ### Modules
 
-| [`acquire_references`](_autosummary/citeget.acquire_references.html.md#module-citeget.acquire_references)   | Tools for acquiring academic references as PDFs.                                  |
-|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| [`article_pub`](_autosummary/citeget.article_pub.html.md#module-citeget.article_pub)                 | Article publication toolkit — journal profiling, checking, and formatting.        |
-| [`cli`](_autosummary/citeget.cli.html.md#module-citeget.cli)                                 | CLI entry points for citeget.                                                     |
-| [`content`](_autosummary/citeget.content.html.md#module-citeget.content)                         | Main-article extraction: strip site chrome from HTML before it becomes Markdown.  |
-| [`core`](_autosummary/citeget.core.html.md#module-citeget.core)                               | Core search and download logic for libgen (libgen.vg-family mirrors).             |
-| [`extract`](_autosummary/citeget.extract.html.md#module-citeget.extract)                         | Composable reference extraction from documents.                                   |
-| [`joblimit`](_autosummary/citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                        |
-| [`names`](_autosummary/citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                          |
-| [`netguard`](_autosummary/citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet. |
-| [`number`](_autosummary/citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.       |
-| [`rank`](_autosummary/citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                  |
-| [`resolve`](_autosummary/citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                   |
-| [`sitefind`](_autosummary/citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.    |
-| [`validate`](_autosummary/citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.    |
+| [`acquire_references`](_autosummary/citeget.acquire_references.html.md#module-citeget.acquire_references)   | Tools for acquiring academic references as PDFs.                                      |
+|---------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`article_pub`](_autosummary/citeget.article_pub.html.md#module-citeget.article_pub)                 | Article publication toolkit — journal profiling, checking, and formatting.            |
+| [`cli`](_autosummary/citeget.cli.html.md#module-citeget.cli)                                 | CLI entry points for citeget.                                                         |
+| [`content`](_autosummary/citeget.content.html.md#module-citeget.content)                         | Main-article extraction: strip site chrome from HTML before it becomes Markdown.      |
+| [`core`](_autosummary/citeget.core.html.md#module-citeget.core)                               | Core search and download logic for libgen (libgen.vg-family mirrors).                 |
+| [`delivery`](_autosummary/citeget.delivery.html.md#module-citeget.delivery)                       | Download one open work: resume if interrupted, and check it is the right, whole file. |
+| [`extract`](_autosummary/citeget.extract.html.md#module-citeget.extract)                         | Composable reference extraction from documents.                                       |
+| [`joblimit`](_autosummary/citeget.joblimit.html.md#module-citeget.joblimit)                       | Cap how many acquisitions one owner runs at the same time.                            |
+| [`names`](_autosummary/citeget.names.html.md#module-citeget.names)                             | Author-name parsing for libgen metadata.                                              |
+| [`netguard`](_autosummary/citeget.netguard.html.md#module-citeget.netguard)                       | Outbound-HTTP guard: refuse to fetch anything that is not on the public internet.     |
+| [`number`](_autosummary/citeget.number.html.md#module-citeget.number)                           | Number keyed citations in a Markdown draft and append a REFERENCES section.           |
+| [`openaccess`](_autosummary/citeget.openaccess.html.md#module-citeget.openaccess)                   | One search over the open sources of books and articles.                               |
+| [`rank`](_autosummary/citeget.rank.html.md#module-citeget.rank)                               | Rank libgen search results against a requested title and author.                      |
+| [`resolve`](_autosummary/citeget.resolve.html.md#module-citeget.resolve)                         | Composable download and URL-resolution for academic references.                       |
+| [`sitefind`](_autosummary/citeget.sitefind.html.md#module-citeget.sitefind)                       | Find pages on a given site through a search API, keep them, open them by hand.        |
+| [`validate`](_autosummary/citeget.validate.html.md#module-citeget.validate)                       | Validate that a downloaded file is actually the book or paper it claims to be.        |
 
 
 # _autosummary/citeget.acquire_references.html.md
@@ -1939,7 +1981,9 @@ Can be used standalone or dispatched via cw.
 | [`download`](_autosummary/citeget.cli.html.md#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                         |
 | [`fetch`](_autosummary/citeget.cli.html.md#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.               |
 | [`find`](_autosummary/citeget.cli.html.md#citeget.cli.find)(query, \*[, site, limit, backend, ...])      | Find pages on Scribd/Everand (or any site) by search API; keep the links.       |
+| [`get`](_autosummary/citeget.cli.html.md#citeget.cli.get)(which, \*[, to, format, kind, ...])           | Download one book or article found with `lookup`, and check the file.           |
 | [`get_book`](_autosummary/citeget.cli.html.md#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.           |
+| [`lookup`](_autosummary/citeget.cli.html.md#citeget.cli.lookup)(query, \*[, kind, limit, source, ...])     | Search the open sources of books and articles, all at once.                     |
 | [`main`](_autosummary/citeget.cli.html.md#citeget.cli.main)()                                            | CLI dispatcher.                                                                 |
 | [`number`](_autosummary/citeget.cli.html.md#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.       |
 | [`search`](_autosummary/citeget.cli.html.md#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                            |
@@ -2040,6 +2084,23 @@ opens them in your own browser so you download by hand with your own account.
   * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
   * **shelf** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
 
+### citeget.cli.get(which, `*`, to='.', format='', kind='', allow_unverified=False, torrent=False)
+
+Download one book or article found with `lookup`, and check the file.
+
+Run again after an interruption: it goes on from where it stopped. The file is
+kept only if it is whole and is not some other work.
+
+* **Parameters:**
+  * **which** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A number from the last `lookup`, or a title, DOI, arXiv id or ISBN
+    (then it is downloaded only if one work clearly matches).
+  * **to** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Folder to save into.
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Only this format: pdf, epub, djvu or txt.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “book” or “article”, when WHICH is a title.
+  * **allow_unverified** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also download a public upload whose rights nobody checked.
+  * **torrent** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Use the torrent of an Internet Archive item (needs
+    $CITEGET_TORRENT_COMMAND).
+
 ### citeget.cli.get_book(title, `*`, authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
 
 Acquire one copy of a specific book, ranked against title and author.
@@ -2061,6 +2122,24 @@ open sources use `citeget acquire --strategy open_access` or `citeget fetch`.
   * **max_candidates** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many ranked candidates to try before giving up.
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
+
+### citeget.cli.lookup(query, `*`, kind='', limit=10, source='', workers=4, json=False)
+
+Search the open sources of books and articles, all at once.
+
+Asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project
+Gutenberg, Standard Ebooks, the Internet Archive and Open Library, and merges
+the answers: one row per work, and whether it is open. Then download one
+with `citeget get NUMBER`. When the best match is not open, prints where to
+borrow or buy it.
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A title, an author, both, a DOI, an arXiv id or an ISBN.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “book” or “article” (default: both).
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most works to list.
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated sources to ask (default: all).
+  * **workers** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many sources are asked at the same time.
+  * **json** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Print the result as JSON.
 
 ### citeget.cli.main()
 
@@ -2749,6 +2828,140 @@ asked for.
   List of (result_dict, filepath_or_None) tuples.
 * **Raises:**
   [**MirrorUnreachableError**](_autosummary/citeget.core.html.md#citeget.core.MirrorUnreachableError) – if no candidate mirror could be reached.
+
+
+# _autosummary/citeget.delivery.html.md
+
+# citeget.delivery
+
+Download one open work: resume if interrupted, and check it is the right, whole file.
+
+Takes a [`citeget.openaccess.Work`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work) and tries its files in order until one passes:
+
+```default
+from citeget.openaccess import lookup
+from citeget.delivery import obtain
+
+work = lookup("pride and prejudice austen").works[0]
+got = obtain(work, "~/books")
+print(got.path, got.identity, got.checks)
+```
+
+What a file must pass before it gets its final name:
+
+- **whole**: as many bytes as the server announced, the checksum when the source
+  publishes one, and a PDF whose pages can be counted or an EPUB whose every entry
+  reads back. A “book” of a few pages from a publisher is refused as an excerpt.
+- **right**: the title is looked for in the file itself. A file that plainly holds
+  something else is refused; one with no text to read (a scan) is kept, and
+  `Obtained.identity` says `"unconfirmed"`.
+
+An interrupted download leaves a `.part` file beside the target. Asking for the
+same work again continues it when the server can prove the file has not changed
+(`If-Range`), and starts over when it cannot.
+
+Only a work marked `open` is downloaded unless `allow_unverified=True`. Every
+request goes through [`citeget.netguard`](_autosummary/citeget.netguard.html.md#module-citeget.netguard), whose per-response ceilings are kept:
+a file larger than one response may be is fetched in ranges.
+
+`CITEGET_TORRENT_COMMAND` (optional) names a command that downloads one torrent:
+it is run with the address of an Internet Archive item’s `.torrent` as its last
+argument and must print JSON with `complete` and `files` (`path`, `size`).
+
+### Functions
+
+| [`check_file`](_autosummary/citeget.delivery.html.md#citeget.delivery.check_file)(path, work, link, \*[, total])        | `(identity, checks passed)` for a finished download; raises when it fails.     |
+|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`fetch_resumable`](_autosummary/citeget.delivery.html.md#citeget.delivery.fetch_resumable)(url, part, \*[, max_bytes, ...]) | Download *url* into *part*, continuing what is already there.                  |
+| [`identify`](_autosummary/citeget.delivery.html.md#citeget.delivery.identify)(work, text, \*[, listing])              | `(verdict, why)`: is *text*, read from a file, from *work*?                    |
+| [`obtain`](_autosummary/citeget.delivery.html.md#citeget.delivery.obtain)(work[, folder, format, ...])              | Download *work* into *folder*: the first of its files that passes every check. |
+
+### Classes
+
+| [`Obtained`](_autosummary/citeget.delivery.html.md#citeget.delivery.Obtained)(path, source, identity[, checks, ...])   | A downloaded file and what was checked about it.   |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------|
+
+### Exceptions
+
+| [`ObtainError`](_autosummary/citeget.delivery.html.md#citeget.delivery.ObtainError)(message[, tried, by_hand])   | No file of the work could be had; `tried` lists each one and why.   |
+|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+
+### *exception* citeget.delivery.ObtainError(message, tried=None, by_hand=None)
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+No file of the work could be had; `tried` lists each one and why.
+
+`by_hand` holds the addresses of open copies that a server would not give to a
+program: a person’s browser usually gets them.
+
+### *class* citeget.delivery.Obtained(path, source, identity, checks=list(), tried=list(), resumed_from=0, existed=False)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A downloaded file and what was checked about it.
+
+### citeget.delivery.check_file(path, work, link, `*`, total=None)
+
+`(identity, checks passed)` for a finished download; raises when it fails.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
+
+### citeget.delivery.fetch_resumable(url, part, \*, max_bytes=2147483648, segment=67108864, attempts=4, sleep=<built-in function sleep>)
+
+Download *url* into *part*, continuing what is already there.
+
+Returns `{"size", "total", "resumed_from"}`; `total` is `None` when the
+server never said how long the file is. On failure *part* is left in place, so
+that the next call goes on from it.
+
+Raises `_Refused` when the server refuses or keeps failing.
+
+Only one process may write *part* at a time: [`obtain()`](_autosummary/citeget.delivery.html.md#citeget.delivery.obtain) sees to that.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### citeget.delivery.identify(work, text, `*`, listing=False)
+
+`(verdict, why)`: is *text*, read from a file, from *work*?
+
+The verdict is `"confirmed"`, `"unconfirmed"` (nothing to go by) or
+`"other"`. Form feeds in *text* part its pages. *listing* says that *text* is a
+title field rather than pages, so even a short one can show another work.
+
+Confirming takes whole words; refusing takes their absence even inside other
+words, since text read from a PDF may run words together.
+
+```pycon
+>>> work = Work("Deep learning", "Yann LeCun; Yoshua Bengio")
+>>> identify(work, "Deep learning. Yann LeCun, Yoshua Bengio & Geoffrey Hinton")[0]
+'confirmed'
+>>> identify(work, "A field guide to alpine flowers " * 10)[0]
+'other'
+>>> identify(work, "")[0]
+'unconfirmed'
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### citeget.delivery.obtain(work, folder='.', `*`, format='', allow_unverified=False, torrent=False, on_try=None)
+
+Download *work* into *folder*: the first of its files that passes every check.
+
+* **Parameters:**
+  * **work** ([`Work`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work)) – A work from [`citeget.openaccess.lookup()`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.lookup).
+  * **folder** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Where the file goes, named `title (authors, year)`.
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Only this format (`"pdf"`, `"epub"`…).
+  * **allow_unverified** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also download an upload whose rights nobody checked.
+  * **torrent** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Use an Internet Archive item’s torrent (see the module’s notes).
+  * **on_try** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`FileLink`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.FileLink)], [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Called with each file before it is tried.
+* **Return type:**
+  [`Obtained`](_autosummary/citeget.delivery.html.md#citeget.delivery.Obtained)
+
+Raises [`ObtainError`](_autosummary/citeget.delivery.html.md#citeget.delivery.ObtainError), whose `tried` says what was wrong with each file.
 
 
 # _autosummary/citeget.extract.html.md
@@ -3851,6 +4064,207 @@ Raises [`UnknownCitationKey`](_autosummary/citeget.number.html.md#citeget.number
   [`Numbered`](_autosummary/citeget.number.html.md#citeget.number.Numbered)
 
 
+# _autosummary/citeget.openaccess.html.md
+
+# citeget.openaccess
+
+One search over the open sources of books and articles.
+
+Type a title, an author, a DOI, an arXiv id or an ISBN; every source in
+[`SOURCES`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.SOURCES) is asked at once, and what they answer is merged into one list
+with one row per work:
+
+```default
+from citeget.openaccess import lookup
+
+found = lookup("pride and prejudice austen")
+for work in found.works:
+    print(work.access, work.title, work.sources)
+```
+
+Each [`Work`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work) says how it can be had ([`ACCESS_ORDER`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.ACCESS_ORDER)):
+
+- `open`: a source that vets what it lists offers the file, freely.
+- `unverified`: an Internet Archive upload by a member of the public. Whatever
+  licence it shows was typed by the uploader, so nothing downloads it unasked.
+- `borrow`: a library loan, not a download.
+- `closed`: the work is known, and no open copy of it was found.
+
+When nothing is `open`, [`where_else()`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.where_else) gives pages to borrow or buy it.
+Downloading is [`citeget.delivery`](_autosummary/citeget.delivery.html.md#module-citeget.delivery)’s job.
+
+This module never contacts libgen or sci-hub: only the hosts of its sources.
+
+A source is a function `(Query, limit) -> list[Work]`: add one with
+[`register_source()`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.register_source). One that fails or is rate limited never fails the
+search; the reason is in `Found.problems`, so a short list is never
+mistaken for a complete one.
+
+Optional settings, all environment variables: `UNPAYWALL_EMAIL` (Unpaywall
+refuses to answer without a contact address, so it is skipped when unset),
+`OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY` and `CORE_API_KEY` (higher
+rate limits), `CITEGET_DATA_DIR` (where the Gutenberg catalogue and the last
+search are kept).
+
+```pycon
+>>> parse_query("https://doi.org/10.1371/journal.pone.0115069").doi
+'10.1371/journal.pone.0115069'
+>>> parse_query("978-0-262-03384-8").isbn
+'9780262033848'
+>>> parse_query("arXiv:1706.03762v5").arxiv_id
+'1706.03762'
+>>> asked = parse_query("origin of species darwin 1859")
+>>> asked.text, asked.year
+('origin of species darwin', '1859')
+>>> parse_query("orwell 1984").text
+'orwell 1984'
+```
+
+### Module Attributes
+
+| [`ACCESS_ORDER`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.ACCESS_ORDER)           | How a work can be had, best first.                                         |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`IA_LIBRARY_COLLECTIONS`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.IA_LIBRARY_COLLECTIONS) | Internet Archive collections filled by libraries and by Project Gutenberg. |
+| [`SOURCES`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.SOURCES)                | Every source asked by default, by name.                                    |
+
+### Functions
+
+| [`load_last`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.load_last)()                                        | The search kept by [`save_last()`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.save_last); [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError) if there is none.   |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`lookup`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.lookup)(query, \*[, kind, limit, sources, workers]) | Ask every source for *query* and return one merged, ranked list.                                                                                                                     |
+| [`merge_works`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.merge_works)(works)                                 | One row per work, in the order first seen.                                                                                                                                           |
+| [`parse_query`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.parse_query)(text, \*[, kind])                      | Read *text* as a DOI, an arXiv id or an ISBN, else as words.                                                                                                                         |
+| [`register_source`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.register_source)(name, source)                      | Add a source, or replace the one of that name.                                                                                                                                       |
+| [`save_last`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.save_last)(found)                                   | Keep *found* so that `citeget get 2` knows which work is number 2.                                                                                                                   |
+| [`where_else`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.where_else)(work)                                   | Pages to borrow or buy *work*.                                                                                                                                                       |
+
+### Classes
+
+| [`FileLink`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.FileLink)([url, format, source, size, md5, ...])   | One downloadable file.                                             |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
+| [`Found`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Found)(query[, works, problems])                   | The answer to one search.                                          |
+| [`Pointer`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Pointer)(how, where, url)                          | A page where a work that is not open can be borrowed or bought.    |
+| [`Query`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Query)([text, doi, isbn, arxiv_id, kind, year])    | What the user typed, read as an identifier or as words.            |
+| [`Work`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work)(title[, authors, year, kind, access, ...])   | One book or article, with every open file the sources gave for it. |
+
+### citeget.openaccess.ACCESS_ORDER *= ('open', 'unverified', 'borrow', 'closed')*
+
+How a work can be had, best first.
+
+### *class* citeget.openaccess.FileLink(url='', format='pdf', source='', size=0, md5='', item='', min_pages=0, version='', year='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One downloadable file. `item` names an Internet Archive item to look inside.
+
+### *class* citeget.openaccess.Found(query, works=list(), problems=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The answer to one search.
+
+#### *property* is_clear *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the first work is plainly the one meant, and no other is as good.
+
+### citeget.openaccess.IA_LIBRARY_COLLECTIONS *= frozenset({'americana', 'biodiversity', 'blc', 'bostonpubliclibrary', 'cdl', 'cornell', 'europeanlibraries', 'fedlink', 'getty', 'gutenberg', 'harvard_university', 'internetarchivebooks', 'library_of_congress', 'medicalheritagelibrary', 'nationallibraryofscotland', 'newyorkpubliclibrary', 'princeton', 'smithsonian', 'toronto', 'unclibraries', 'university_of_illinois_urbana-champaign', 'wellcomelibrary', 'yale_university'})*
+
+Internet Archive collections filled by libraries and by Project Gutenberg. Anyone
+can upload to the rest, and type any year, title or licence there.
+
+### *class* citeget.openaccess.Pointer(how, where, url)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A page where a work that is not open can be borrowed or bought.
+
+### *class* citeget.openaccess.Query(text='', doi='', isbn='', arxiv_id='', kind='', year='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What the user typed, read as an identifier or as words.
+
+### citeget.openaccess.SOURCES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[Query](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Query), [int](https://docs.python.org/3/builtins/functions.html#int)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[Work](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work)]]]* *= {'CORE': <function core>, 'DOAB/OAPEN': <function doab_oapen>, 'Internet Archive': <function internet_archive>, 'Open Library': <function open_library>, 'OpenAlex': <function openalex>, 'Project Gutenberg': <function gutenberg>, 'Semantic Scholar': <function semantic_scholar>, 'Standard Ebooks': <function standard_ebooks>, 'Unpaywall': <function unpaywall>, 'arXiv': <function arxiv>}*
+
+Every source asked by default, by name.
+
+### *class* citeget.openaccess.Work(title, authors='', year='', kind='article', access='closed', doi='', arxiv_id='', isbns=(), files=(), sources=(), license='', page='', open_pages=(), note='', borrow_page='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One book or article, with every open file the sources gave for it.
+
+### citeget.openaccess.load_last()
+
+The search kept by [`save_last()`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.save_last); [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError) if there is none.
+
+* **Return type:**
+  [`Found`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Found)
+
+### citeget.openaccess.lookup(query, `*`, kind='', limit=10, sources=None, workers=4)
+
+Ask every source for *query* and return one merged, ranked list.
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Query`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Query)) – Words (title, author, or both), a DOI, an arXiv id or an ISBN.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"book"` or `"article"`; empty for both.
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most works to return.
+  * **sources** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Names from [`SOURCES`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.SOURCES) (default: all).
+  * **workers** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many sources are asked at the same time.
+* **Return type:**
+  [`Found`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Found)
+
+### citeget.openaccess.merge_works(works)
+
+One row per work, in the order first seen.
+
+A public upload never lends its files to an `open` row, so choosing an open
+work can never download an unverified file.
+
+```pycon
+>>> a = Work("Dubliners", "Joyce, James", kind="book", access="open", sources=("A",))
+>>> b = Work("Dubliners", "James Joyce", kind="book", access="borrow", sources=("B",))
+>>> [(w.access, w.sources) for w in merge_works([a, b])]
+[('open', ('A', 'B'))]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Work`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Work)]
+
+### citeget.openaccess.parse_query(text, `*`, kind='')
+
+Read *text* as a DOI, an arXiv id or an ISBN, else as words.
+
+* **Return type:**
+  [`Query`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Query)
+
+### citeget.openaccess.register_source(name, source)
+
+Add a source, or replace the one of that name.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### citeget.openaccess.save_last(found)
+
+Keep *found* so that `citeget get 2` knows which work is number 2.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### citeget.openaccess.where_else(work)
+
+Pages to borrow or buy *work*. They are searches to open by hand, not checked.
+
+```pycon
+>>> [p.where for p in where_else(Work("Deep learning", doi="10.1038/nature14539"))]
+['WorldCat (libraries near you)', 'the publisher']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Pointer`](_autosummary/citeget.openaccess.html.md#citeget.openaccess.Pointer)]
+
+
 # _autosummary/citeget.rank.html.md
 
 # citeget.rank
@@ -4796,6 +5210,16 @@ gh skill install addaix/citeget get-books --agent claude-code
 
 Source: [`skills/get-books`](https://github.com/addaix/citeget/tree/HEAD/skills/get-books).
 
+### `open-lookup`
+
+Search the open sources of books and articles with one query (title, author, DOI, arXiv id or ISBN) and download the chosen one, checked and resumable. Covers OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library. Use for “find me this book”, “is there a free copy of”, “download this paper”, “get this DOI”, “open access version”, “public domain book”, “where can I borrow or buy this”. For a document’s whole reference list use /acquire-references; for web pages use /fetch-resources.
+
+```bash
+gh skill install addaix/citeget open-lookup --agent claude-code
+```
+
+Source: [`skills/open-lookup`](https://github.com/addaix/citeget/tree/HEAD/skills/open-lookup).
+
 ### `prepare-submission`
 
 Prepare all materials for journal submission and generate a step-by-step submission guide. Creates a submission checklist, cover letter, author metadata, and submission instructions specific to the target journal. Use when an article is ready and you need to actually submit it.
@@ -4846,7 +5270,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 08:50 UTC** from commit 8be99af on branch main, for **citeget 0.2.40** (from pyproject.toml).
+This documentation was built on **2026-12-24 10:25 UTC** from commit 956fac1 on branch main, for **citeget 0.2.41** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4855,9 +5279,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8be99afa52142e50c0fcb2107db6ea694b55d94b |
+| Commit              | 956fac1f6363b7bb2baf0c87615f73f01aa90f5e |
 | Branch              | main                                     |
-| Tags at this commit | 0.2.40                                   |
+| Tags at this commit | 0.2.41                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/citeget        |
 
@@ -4866,9 +5290,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/citeget                                                                |
-| Run          | 51548866598                                                                   |
+| Run          | 51564753932                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f2e044a767ba10f3ec81f39cda02a0fa03408cef (in the history of the built commit) |
+| Event commit | 97a4e03c65894ea684dfe7dae8ae10d9cdd74f20 (in the history of the built commit) |
 
 ## Tools
 
@@ -4893,13 +5317,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.40, the same as the documented version.
+Latest release: 0.2.41, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 8be99afa52142e50c0fcb2107db6ea694b55d94b
+git checkout 956fac1f6363b7bb2baf0c87615f73f01aa90f5e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

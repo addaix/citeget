@@ -13,7 +13,9 @@ Can be used standalone or dispatched via cw.
 | [`download`](#citeget.cli.download)(query, \*[, topic, download_dir, ...])   | Search libgen and download top results.                                         |
 | [`fetch`](#citeget.cli.fetch)(source, \*[, output_dir, prefer, ...])      | Fetch URLs and save them as Markdown (default), PDF, or original.               |
 | [`find`](#citeget.cli.find)(query, \*[, site, limit, backend, ...])      | Find pages on Scribd/Everand (or any site) by search API; keep the links.       |
+| [`get`](#citeget.cli.get)(which, \*[, to, format, kind, ...])           | Download one book or article found with `lookup`, and check the file.           |
 | [`get_book`](#citeget.cli.get_book)(title, \*[, authors, download_dir, ...]) | Acquire one copy of a specific book, ranked against title and author.           |
+| [`lookup`](#citeget.cli.lookup)(query, \*[, kind, limit, source, ...])     | Search the open sources of books and articles, all at once.                     |
 | [`main`](#citeget.cli.main)()                                            | CLI dispatcher.                                                                 |
 | [`number`](#citeget.cli.number)(draft, registry, \*[, output])             | Number keyed citations ([@a; @b]) in a Markdown draft; append REFERENCES.       |
 | [`search`](#citeget.cli.search)(query, \*[, topic, results_per_page, ...]) | Search libgen and print results as a numbered table.                            |
@@ -114,6 +116,23 @@ opens them in your own browser so you download by hand with your own account.
   * **open_max** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most tabs –open will open at once.
   * **shelf** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Reading-list file (default ~/.local/share/citeget/reading_list.jsonl).
 
+### citeget.cli.get(which, `*`, to='.', format='', kind='', allow_unverified=False, torrent=False)
+
+Download one book or article found with `lookup`, and check the file.
+
+Run again after an interruption: it goes on from where it stopped. The file is
+kept only if it is whole and is not some other work.
+
+* **Parameters:**
+  * **which** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A number from the last `lookup`, or a title, DOI, arXiv id or ISBN
+    (then it is downloaded only if one work clearly matches).
+  * **to** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Folder to save into.
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Only this format: pdf, epub, djvu or txt.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “book” or “article”, when WHICH is a title.
+  * **allow_unverified** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also download a public upload whose rights nobody checked.
+  * **torrent** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Use the torrent of an Internet Archive item (needs
+    $CITEGET_TORRENT_COMMAND).
+
 ### citeget.cli.get_book(title, `*`, authors='', download_dir='.', query='', topic='books', max_candidates=5, base_url='', mirrors='')
 
 Acquire one copy of a specific book, ranked against title and author.
@@ -135,6 +154,24 @@ open sources use `citeget acquire --strategy open_access` or `citeget fetch`.
   * **max_candidates** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many ranked candidates to try before giving up.
   * **base_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Force a single mirror (e.g. [https://libgen.vg](https://libgen.vg)).
   * **mirrors** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated ordered list of mirror base URLs to try.
+
+### citeget.cli.lookup(query, `*`, kind='', limit=10, source='', workers=4, json=False)
+
+Search the open sources of books and articles, all at once.
+
+Asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project
+Gutenberg, Standard Ebooks, the Internet Archive and Open Library, and merges
+the answers: one row per work, and whether it is open. Then download one
+with `citeget get NUMBER`. When the best match is not open, prints where to
+borrow or buy it.
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A title, an author, both, a DOI, an arXiv id or an ISBN.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “book” or “article” (default: both).
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Most works to list.
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated sources to ask (default: all).
+  * **workers** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many sources are asked at the same time.
+  * **json** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Print the result as JSON.
 
 ### citeget.cli.main()
 

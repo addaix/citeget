@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 08:50 UTC** from commit 8be99af on branch main, for **citeget 0.2.40** (from pyproject.toml).
+This documentation was built on **2026-12-24 10:25 UTC** from commit 956fac1 on branch main, for **citeget 0.2.41** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,9 +9,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8be99afa52142e50c0fcb2107db6ea694b55d94b |
+| Commit              | 956fac1f6363b7bb2baf0c87615f73f01aa90f5e |
 | Branch              | main                                     |
-| Tags at this commit | 0.2.40                                   |
+| Tags at this commit | 0.2.41                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/citeget        |
 
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/citeget                                                                |
-| Run          | 51548866598                                                                   |
+| Run          | 51564753932                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f2e044a767ba10f3ec81f39cda02a0fa03408cef (in the history of the built commit) |
+| Event commit | 97a4e03c65894ea684dfe7dae8ae10d9cdd74f20 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.40, the same as the documented version.
+Latest release: 0.2.41, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/citeget && cd citeget
-git checkout 8be99afa52142e50c0fcb2107db6ea694b55d94b
+git checkout 956fac1f6363b7bb2baf0c87615f73f01aa90f5e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

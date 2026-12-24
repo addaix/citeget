@@ -107,6 +107,45 @@ citeget shelf                                             # the saved list; `she
 
 Needs one search key in the environment: `TAVILY_API_KEY` (default), or `GOOGLE_API_KEY` with `GOOGLE_SEARCH_ENGINE_ID` (`--backend google`). The list is `~/.local/share/citeget/reading_list.jsonl`: public links only, no cookies or account details. `--site` takes any host, so the same command finds pages on other sites you prefer to download by hand.
 
+### Search the open sources, download the one you choose
+
+One search by title, author, DOI, arXiv id or ISBN, over the open sources of books and articles together; then one command to download a result:
+
+```bash
+citeget lookup "pride and prejudice austen"
+citeget get 1 --to ~/books                       # number 1 of that list
+citeget get 10.1371/journal.pone.0115069         # or straight from a DOI, arXiv id, ISBN or clear title
+```
+
+It asks OpenAlex, Unpaywall, arXiv, Semantic Scholar, CORE, DOAB/OAPEN, Project Gutenberg, Standard Ebooks, the Internet Archive and Open Library (never libgen or sci-hub), and shows one row per work:
+
+| Shown        | Means                                                                                                                                                 |
+|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `OPEN`       | a file is offered freely by a publisher, a repository or a library                                                                                    |
+| `OPEN page`  | open, but only a page to open in your browser is known                                                                                                |
+| `UNVERIFIED` | an Internet Archive upload by a member of the public: nobody checked its rights, whatever licence it shows. Downloaded only with `--allow-unverified` |
+| `BORROW`     | a library loan, not a download                                                                                                                        |
+| `not open`   | no open copy was found                                                                                                                                |
+
+When the best match is not open, it prints where to borrow it or buy it. A source that did not answer is named under the list, so a short list is not mistaken for a complete one.
+
+`get` checks each file before it keeps it: its size, its checksum when the source has one, that a PDF’s pages can be counted or an EPUB’s parts read back, and that the title, DOI or arXiv id stands in it. A file that fails is refused and the next copy tried. What it could not check, for instance the title of a scan with no text, it says. Interrupted? Run the same command again: it goes on from where it stopped.
+
+No key or account is needed. Optional settings: `UNPAYWALL_EMAIL` (Unpaywall is skipped without a contact address), `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `CORE_API_KEY` (higher rate limits), `CITEGET_DATA_DIR` (default `~/.local/share/citeget`) and `CITEGET_TORRENT_COMMAND`, a command that downloads a `.torrent` address given as its last argument and prints JSON (`complete`, `files`), used by `get --torrent` for Internet Archive items.
+
+```python
+from citeget import lookup, obtain, where_else
+
+found = lookup("open access humanities eve", kind="book")
+work = found.works[0]
+if work.access == "open":
+    print(obtain(work, "~/books").path)
+else:
+    print(where_else(work))
+```
+
+Add a source with `register_source(name, function)`; a source is a function `(query, limit) -> list[Work]`.
+
 ### Python API
 
 ```python
@@ -238,19 +277,20 @@ gh skill install thorwhalen/citeget acquire-references
 
 Available skills:
 
-| Skill                   | What it does                                              |
-|-------------------------|-----------------------------------------------------------|
-| `/fetch-resources`      | Download arbitrary URLs as Markdown / PDF (general)       |
-| `/acquire-references`   | Download PDFs for every reference in an academic document |
-| `/research-topic`       | Deep literature survey with structured research brief     |
-| `/review-article`       | Peer-review style critique with scored dimensions         |
-| `/check-submission-fit` | Journal venue recommendation with fit scores              |
-| `/format-for-journal`   | Reformat a draft for a specific journal’s requirements    |
-| `/prepare-submission`   | Generate cover letter, checklist, and submission guide    |
+| Skill                   | What it does                                                           |
+|-------------------------|------------------------------------------------------------------------|
+| `/open-lookup`          | Search the open sources of books and articles, download the chosen one |
+| `/fetch-resources`      | Download arbitrary URLs as Markdown / PDF (general)                    |
+| `/acquire-references`   | Download PDFs for every reference in an academic document              |
+| `/research-topic`       | Deep literature survey with structured research brief                  |
+| `/review-article`       | Peer-review style critique with scored dimensions                      |
+| `/check-submission-fit` | Journal venue recommendation with fit scores                           |
+| `/format-for-journal`   | Reformat a draft for a specific journal’s requirements                 |
+| `/prepare-submission`   | Generate cover letter, checklist, and submission guide                 |
 
 ## Acquisition strategy
 
-Which commands can touch which sources: `citeget fetch` only reads the URLs you give it. `citeget acquire` runs the chain below by default; `--strategy open_access` (Python: `acquire_reference(..., strategy="open_access")`) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in `$UNPAYWALL_EMAIL` (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. `citeget download` and `citeget get-book` search libgen only and have no open-access mode.
+Which commands can touch which sources: `citeget fetch` only reads the URLs you give it. `citeget acquire` runs the chain below by default; `--strategy open_access` (Python: `acquire_reference(..., strategy="open_access")`) restricts it to the reference’s own URL, Unpaywall and OpenAlex (by DOI), arXiv and Semantic Scholar, with no libgen or sci-hub step and no mirror contact. Unpaywall needs a real contact email in `$UNPAYWALL_EMAIL` (it refuses placeholder domains); without one, OpenAlex alone answers the DOI step. `citeget download` and `citeget get-book` search libgen only and have no open-access mode; `citeget lookup` and `citeget get` use open sources only.
 
 For each reference, `citeget` tries these sources in order:
 

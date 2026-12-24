@@ -13,7 +13,9 @@ citeget.cli
       download
       fetch
       find
+      get
       get_book
+      lookup
       main
       number
       search
