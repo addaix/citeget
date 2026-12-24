@@ -88,6 +88,18 @@ def resolve_work_dir(
     )
 
 
+def _with_extension(base: Path, ext: str) -> Path:
+    """*base* with *ext* added to its whole name.
+
+    ``Path.with_suffix`` would take what follows the last dot of the name for an
+    extension and replace it, and names here hold dots ("Smith et al., 2020").
+
+    >>> _with_extension(Path("Tides (Smith et al., 2020)"), ".pdf").name
+    'Tides (Smith et al., 2020).pdf'
+    """
+    return base.with_name(base.name + ext)
+
+
 def check_existing_downloads(
     references: list,
     download_dir: str | Path,
@@ -108,7 +120,7 @@ def check_existing_downloads(
         # regardless of extension (citeget may have saved as .epub/.mobi/etc).
         found = None
         for ext in _KNOWN_EXTENSIONS:
-            candidate = base.with_suffix(ext)
+            candidate = _with_extension(base, ext)
             if candidate.exists() and candidate.stat().st_size > 1000:
                 found = candidate
                 break
@@ -168,12 +180,21 @@ _SINGLE_QUOTED_TITLE = re.compile(r"(?<!\w)['\u2018](.+?)['\u2019](?!\w)")
 _BY_AUTHOR = re.compile(r"[\s,.]*\bby\s+(.+?)\s*(?:,\s*(?:19|20)\d{2})?\s*\.?\s*$")
 
 
+#: An unquoted title, led by the year as in APA, ``Author, A. (2020). Title. Press.``, or
+#: the author-date style, ``Author, Ann. 2020. Title. Press.``. It ends its sentence.
+_TITLE_AFTER_YEAR = re.compile(
+    r"(?:\((?:19|20)\d{2}[a-z]?(?:,[^)]*)?\)|(?<=\.\s)(?:19|20)\d{2}[a-z]?)\.\s+"
+    r"(?!https?://)(?:\*(?P<marked>[^*]+)\*|(?P<plain>.+?(?:[?!](?=\s)|(?=\.(?:\s|$)))))"
+)
+
+
 def parse_reference(text: str, number: int = 0) -> Reference:
     """Parse a reference string into a Reference object.
 
     Handles formats like:
         [1] A. Author, "Title," in *Venue*, year. URL
         A. Author, "Title," Venue, vol. X, pp. Y-Z, year.
+        Author, A. (year). Title. Venue.
     """
     raw = text.strip()
 
@@ -199,12 +220,15 @@ def parse_reference(text: str, number: int = 0) -> Reference:
         # Short citations often single-quote the title: ron chernow 'hamilton'.
         # The quote must open a word and close one, so apostrophes don't match.
         title_match = _SINGLE_QUOTED_TITLE.search(raw_body)
+    unquoted_match = None if title_match else _TITLE_AFTER_YEAR.search(raw_body)
     if title_match:
         title = title_match.group(1).rstrip(",").strip()
+    elif unquoted_match:
+        title = (unquoted_match["marked"] or unquoted_match["plain"]).strip(" .")
 
     # Extract year
     year = ""
-    year_match = re.search(r"\b((?:19|20)\d{2})\b", raw_body)
+    year_match = re.search(r"\b((?:19|20)\d{2})[a-z]?\b", raw_body)
     if year_match:
         year = year_match.group(1)
 
@@ -217,6 +241,9 @@ def parse_reference(text: str, number: int = 0) -> Reference:
             by_match = _BY_AUTHOR.match(raw_body[title_match.end() :])
             if by_match:
                 authors = by_match.group(1).strip()
+    elif unquoted_match:
+        author_block = raw_body[: unquoted_match.start()]
+        authors = author_block.split(",")[0].strip().rstrip(".")
     else:
         # Fallback: take everything before first comma-separated chunk with year
         parts = raw_body.split(",")
@@ -225,7 +252,9 @@ def parse_reference(text: str, number: int = 0) -> Reference:
 
     # Extract venue — between title and year, typically in *Venue* or plain
     venue = ""
-    venue_match = re.search(r"\*(.+?)\*", raw_body)
+    # ... and after an italic title, not the title itself
+    after_title = unquoted_match.end() if unquoted_match else 0
+    venue_match = re.search(r"\*(.+?)\*", raw_body[after_title:])
     if venue_match:
         venue = venue_match.group(1)
 
@@ -565,11 +594,11 @@ def _finalize_acquired_file(
             written_path.unlink()
         return None
 
-    base = (target_base or written_path).with_suffix("")
+    base = target_base or written_path.with_suffix("")
 
     # Optional conversion to PDF.
     if convert_to_pdf and real_ext != ".pdf":
-        pdf_target = base.with_suffix(".pdf")
+        pdf_target = _with_extension(base, ".pdf")
         converted = _try_convert_to_pdf(written_path, pdf_target)
         if converted is not None:
             # Remove the native source, unless it happens to be the target
@@ -580,7 +609,7 @@ def _finalize_acquired_file(
             return converted
         # Fall through to native-format save if conversion didn't happen.
 
-    final_path = base.with_suffix(real_ext)
+    final_path = _with_extension(base, real_ext)
     if final_path == written_path:
         return final_path
     # Replace a stale file that might share the final path.
@@ -631,10 +660,29 @@ def _make_ref_basename(ref: Reference) -> str:
 # Minimum ``_match_result_to_ref`` score for a libgen result to be worth
 # downloading at all. Below this the result is about something else.
 _MATCH_THRESHOLD = 0.4
+# Share of the shorter title's words that both titles must have. Of the shorter one,
+# because a catalogue may leave a subtitle out, or add a series and an edition.
+_MIN_TITLE_OVERLAP = 0.5
+
+
+def _titles_overlap(ref_words: set, result_words: set) -> bool:
+    """Whether two titles, as sets of words, can name the same work.
+
+    Small words ("of", "the") count only in a title made of nothing else.
+    """
+    from citeget.rank import TITLE_STOPWORDS
+
+    a = ref_words - TITLE_STOPWORDS or ref_words
+    b = result_words - TITLE_STOPWORDS or result_words
+    return bool(a & b) and len(a & b) / min(len(a), len(b)) >= _MIN_TITLE_OVERLAP
 
 
 def _match_result_to_ref(result: dict, ref: Reference) -> float:
-    """Score how well a libgen result matches a reference (0-1)."""
+    """Score how well a libgen result matches a reference (0-1).
+
+    0 unless the titles overlap: an author and a year fit any of the author's
+    works of that year.
+    """
     score = 0.0
 
     ref_title_lower = ref.title.lower()
@@ -647,10 +695,9 @@ def _match_result_to_ref(result: dict, ref: Reference) -> float:
     ref_words = set(re.findall(r"\w+", ref_title_lower))
     result_words = set(re.findall(r"\w+", result_title_lower))
 
-    if ref_words and result_words:
-        overlap = len(ref_words & result_words)
-        title_score = overlap / max(len(ref_words), 1)
-        score += title_score * 0.6
+    if not _titles_overlap(ref_words, result_words):
+        return 0.0
+    score += len(ref_words & result_words) / len(ref_words) * 0.6
 
     # Author match
     if ref.authors and result.get("authors"):
@@ -1104,7 +1151,7 @@ def acquire_reference(
 
     # Skip if already exists (under any known extension)
     for ext in _KNOWN_EXTENSIONS:
-        candidate = target_base.with_suffix(ext)
+        candidate = _with_extension(target_base, ext)
         if candidate.exists() and candidate.stat().st_size > 1000:
             return AcquisitionResult(
                 reference=ref,
@@ -1115,9 +1162,9 @@ def acquire_reference(
 
     # Strategies/downloaders write to this tentative ``filepath`` (``.pdf``
     # extension). After a successful download the finalizer below moves it
-    # to target_base.with_suffix(<detected_ext>) — or (if convert_to_pdf)
+    # to target_base plus the detected extension — or (if convert_to_pdf)
     # converts it to a real PDF at that name.
-    filepath = target_base.with_suffix(".pdf")
+    filepath = _with_extension(target_base, ".pdf")
 
     def _success(path: str | Path, method: str) -> AcquisitionResult:
         """Finalize a freshly-downloaded file to its correct extension and

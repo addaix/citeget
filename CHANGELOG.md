@@ -6,6 +6,9 @@
 - **`citeget find` / `citeget shelf`: find pages on Scribd and Everand by search API, keep the links, open them in your own browser.** A query is sent to Tavily (`TAVILY_API_KEY`) or Google Programmable Search (`GOOGLE_API_KEY` + `GOOGLE_SEARCH_ENGINE_ID`) restricted to the site; results are checked to be https URLs on that host, appended to `~/.local/share/citeget/reading_list.jsonl`, and with `--open` opened (at most 5 tabs) in the default browser. citeget never contacts Scribd or Everand: their terms bar automated access and download, so the download stays a manual click in the user's own session. Python: `find_on_site`, `save_hits`, `load_shelf`, `open_in_browser`.
 
 ### Fixed
+- **Data tables survive the clean-up of a fetched page.** The `| --- | --- |` row under a header of two or more columns is kept, so the table stays a table.
+- **Acquired files keep their whole name.** `Title (Smith et al., 2020)` is saved as `Title (Smith et al., 2020).pdf`; it was cut at the last dot, to `Title (Smith et al.pdf`, where two works could share one file. A file saved under the short name is no longer recognised as already there: rename it, or it is fetched again.
+- **A search result must share the title to count as a match.** Author and year alone were enough before. `parse_reference` now also reads an unquoted title that follows the year (APA and author-date styles), so those references are searched, named and matched by title. A reference whose title cannot be read no longer matches a library row.
 - **`fetch` no longer takes one URL's PDF for another's across runs** (#32). PDFs and `prefer="original"` files record their URL in a hidden, append-only `.citeget-sources.jsonl` in the output folder, so two URLs whose files infer the same name get two files, and a re-run skips both. A file saved by an older citeget, with no record, is still trusted as the URL's that first asks for it, and is recorded then.
 
 ### Changed
