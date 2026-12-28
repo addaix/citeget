@@ -1048,7 +1048,11 @@ def _is_main_title_of(query: Query, work: Work) -> bool:
         return [w for w in _fold(text).split() if w not in TITLE_STOPWORDS]
 
     wanted, title = sequence(query.text), sequence(work.title)
-    if work.kind != "book" or len(title) < 2 or not _surnames(work.authors) & set(wanted):
+    if (
+        work.kind != "book"
+        or len(title) < 2
+        or not _surnames(work.authors) & set(wanted)
+    ):
         return False
     names = set(sequence(work.authors))  # a title may hold one of them, too
     without_names = [w for w in wanted if w not in names]
@@ -1292,7 +1296,11 @@ def lookup(
                 continue
         if asked.kind and w.kind != asked.kind:
             # A guess yields to the kind asked for, unless an identifier was given.
-            if not w.kind_guessed or query.by_id or _guess_contradicted(w, asked.kind, works):
+            if (
+                not w.kind_guessed
+                or query.by_id
+                or _guess_contradicted(w, asked.kind, works)
+            ):
                 continue
         kept.append(w)
     # Merged under the guess, so that it never takes over a row of a known kind.
