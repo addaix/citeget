@@ -1058,6 +1058,17 @@ def _is_main_title_of(query: Query, work: Work) -> bool:
 _CUT_TITLE_NOTE = "listed under the first words of the title only"
 
 
+def _is_known_already(row: Work, asked_kind: str, rows: list) -> bool:
+    """Whether the guessed *row* only repeats a row of *asked_kind*, no more open."""
+    return row.kind_guessed and any(
+        not other.kind_guessed
+        and other.kind == asked_kind
+        and ACCESS_ORDER.index(other.access) <= ACCESS_ORDER.index(row.access)
+        and _same_work(replace(row, kind=other.kind), other)
+        for other in rows
+    )
+
+
 def _guess_contradicted(row: Work, asked_kind: str, rows: list) -> bool:
     """Whether a source that knows says the work of *row* is not of *asked_kind*."""
     return any(
@@ -1123,6 +1134,8 @@ def _file_rank(work_kind: str) -> Callable[[FileLink], tuple]:
 def _merge_two(a: Work, b: Work) -> Work:
     """*a* completed by *b*. Only files as open as the row itself are kept on it."""
     best, other = sorted((a, b), key=lambda w: ACCESS_ORDER.index(w.access))
+    if best.kind_guessed and not other.kind_guessed:
+        best = replace(best, kind=other.kind, kind_guessed=False)
     files = list(best.files)
     if other.access == best.access:
         files += [
@@ -1276,16 +1289,24 @@ def lookup(
             # (a title made up from an ISBN is not one the person typed)
             if query.isbn or not _is_main_title_of(asked, w):
                 continue
-            w = replace(w, note="; ".join(filter(None, (w.note, _CUT_TITLE_NOTE))))
         if asked.kind and w.kind != asked.kind:
             # A guess yields to the kind asked for, unless an identifier was given.
             if not w.kind_guessed or query.by_id or _guess_contradicted(w, asked.kind, works):
                 continue
         kept.append(w)
     # Merged under the guess, so that it never takes over a row of a known kind.
+    merged = merge_works(kept)
+    if asked.kind:
+        merged = [
+            replace(w, kind=asked.kind) if w.kind_guessed else w
+            for w in merged
+            if not _is_known_already(w, asked.kind, merged)
+        ]
     works = [
-        replace(w, kind=asked.kind) if asked.kind and w.kind_guessed else w
-        for w in merge_works(kept)
+        replace(w, note="; ".join(filter(None, (w.note, _CUT_TITLE_NOTE))))
+        if _coverage(asked, w) < MIN_COVERAGE
+        else w
+        for w in merged
     ]
     works.sort(
         key=lambda w: (

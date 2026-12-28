@@ -546,3 +546,33 @@ def test_an_isbn_still_names_one_book(web, monkeypatch):
     found = lookup(isbn, sources=["Test"])
     assert [w.title for w in found.works] == [FULL_TITLE]
     assert found.is_clear
+
+
+@pytest.mark.parametrize("guess_access", ["open", "closed"])
+def test_a_guessed_twin_of_a_book_leaves_one_row(web, monkeypatch, guess_access):
+    book = Work(FULL_TITLE, "Vladimir Khorikov", kind="book", access="open")
+    twin = replace(book, kind="article", access=guess_access, kind_guessed=True)
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [twin, book])
+    found = lookup(f"{FULL_TITLE} Khorikov", kind="book", sources=["Test"])
+    assert [(w.kind, w.kind_guessed) for w in found.works] == [("book", False)]
+    assert found.is_clear
+
+
+def test_a_guess_that_shares_a_doi_does_not_sink_the_open_row(web, monkeypatch):
+    closed = Work("Tides", "Ann Shore", doi="10.1/b")
+    known = Work("Tides", "Ann Shore", doi="10.1/a")
+    copy = replace(known, access="open", kind_guessed=True)
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [closed, known, copy])
+    works = lookup("tides shore", sources=["Test"]).works
+    assert [(w.doi, w.access, w.kind_guessed) for w in works] == [
+        ("10.1/a", "open", False),
+        ("10.1/b", "closed", False),
+    ]
+
+
+def test_a_row_with_the_whole_title_carries_no_cut_title_note(web, monkeypatch):
+    full = Work(FULL_TITLE, "Vladimir Khorikov", kind="book", isbns=("9781617296277",))
+    cut = replace(full, title="Unit Testing")
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [full, cut])
+    (work,) = lookup(f"{FULL_TITLE} Khorikov", sources=["Test"]).works
+    assert work.title == FULL_TITLE and not work.note
