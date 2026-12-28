@@ -1,38 +1,38 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T10:25:08Z",
+  "built_at": "2026-12-28T04:28:15Z",
   "package": {
     "name": "citeget",
-    "version": "0.2.41",
+    "version": "0.2.42",
     "display_name": "citeget",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "956fac1f6363b7bb2baf0c87615f73f01aa90f5e",
-    "short_commit": "956fac1",
+    "commit": "15c737a3e8f05ccbba8118b01bd95578a5ddae95",
+    "short_commit": "15c737a",
     "branch": "main",
     "tags": [
-      "0.2.41"
+      "0.2.42"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/citeget",
-    "commit_url": "https://github.com/addaix/citeget/commit/956fac1f6363b7bb2baf0c87615f73f01aa90f5e",
+    "commit_url": "https://github.com/addaix/citeget/commit/15c737a3e8f05ccbba8118b01bd95578a5ddae95",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/citeget",
-    "sha": "97a4e03c65894ea684dfe7dae8ae10d9cdd74f20",
+    "sha": "dd1c523eea170fa1d20e24e481130acce1eef212",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51564753932",
-    "run_url": "https://github.com/addaix/citeget/actions/runs/51564753932",
+    "run_id": "52224079151",
+    "run_url": "https://github.com/addaix/citeget/actions/runs/52224079151",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -62,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.41",
+    "latest": "0.2.42",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 956fac1f6363b7bb2baf0c87615f73f01aa90f5e\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/citeget && cd citeget\ngit checkout 15c737a3e8f05ccbba8118b01bd95578a5ddae95\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

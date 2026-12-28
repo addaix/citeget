@@ -24,7 +24,7 @@
 - [citeget.sitefind](_autosummary/citeget.sitefind.html.md): Find pages on a given site through a search API, keep them, open them by hand.
 - [citeget.validate](_autosummary/citeget.validate.html.md): Validate that a downloaded file is actually the book or paper it claims to be.
 - [For AI agents](ai-agents.html.md): citeget ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:25 UTC from commit 956fac1 on branch main, for citeget...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-28 04:28 UTC from commit 15c737a on branch main, for citeget...
 
 ## Optional
 
