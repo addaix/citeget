@@ -164,6 +164,7 @@ class Work:
     open_pages: tuple = ()  # pages of its open copies, where a file may be linked
     note: str = ""
     borrow_page: str = ""  # where the Internet Archive lends it
+    kind_guessed: bool = False  # the source does not say: never filtered out by kind
 
 
 @dataclass(frozen=True)
@@ -578,7 +579,7 @@ def core(query: Query, limit: int) -> list[Work]:
 
     Its download host answers programs with a browser check, so no file is listed.
     """
-    if query.isbn or query.kind == "book":
+    if query.isbn:
         return []
     if query.doi:
         q = f'doi:"{query.doi}"'
@@ -595,14 +596,15 @@ def core(query: Query, limit: int) -> list[Work]:
     for w in _dicts(body.get("results")):
         doi, arxiv_id = _split_doi(w.get("doi") or "")
         url = _https(w.get("downloadUrl"))
+        document_type = str(w.get("documentType") or "").lower()
         works.append(
             Work(
                 title=w.get("title") or "",
                 authors=_join(a.get("name") for a in _dicts(w.get("authors"))),
                 year=str(w.get("yearPublished") or ""),
-                kind="book"
-                if "book" in str(w.get("documentType") or "").lower()
-                else "article",
+                kind="book" if "book" in document_type else "article",
+                # CORE calls published books "research" or "unknown" too
+                kind_guessed=document_type in ("", "research", "unknown"),
                 access="open" if url else "closed",
                 doi=doi,
                 arxiv_id=arxiv_id or w.get("arxivId") or "",
@@ -1032,6 +1034,52 @@ def _coverage(query: Query, work: Work) -> float:
     )
 
 
+def _is_main_title_of(query: Query, work: Work) -> bool:
+    """Whether *work* is listed under the start of the title asked for, by an author
+    also named. One word is not enough: "Dune" is not "Dune Messiah". Two can still
+    be another book by that author, so such a row says so in its ``note``.
+
+    >>> cut = Work("Unit Testing", "Vladimir Khorikov", kind="book")
+    >>> _is_main_title_of(parse_query("unit testing principles khorikov"), cut)
+    True
+    """
+
+    def sequence(text: str) -> list:
+        return [w for w in _fold(text).split() if w not in TITLE_STOPWORDS]
+
+    wanted, title = sequence(query.text), sequence(work.title)
+    if work.kind != "book" or len(title) < 2 or not _surnames(work.authors) & set(wanted):
+        return False
+    names = set(sequence(work.authors))  # a title may hold one of them, too
+    without_names = [w for w in wanted if w not in names]
+    return title in (wanted[: len(title)], without_names[: len(title)])
+
+
+_CUT_TITLE_NOTE = "listed under the first words of the title only"
+
+
+def _is_known_already(row: Work, asked_kind: str, rows: list) -> bool:
+    """Whether the guessed *row* only repeats a row of *asked_kind*, no more open."""
+    return row.kind_guessed and any(
+        not other.kind_guessed
+        and other.kind == asked_kind
+        and ACCESS_ORDER.index(other.access) <= ACCESS_ORDER.index(row.access)
+        and (other.files or not row.files)  # never drop the only direct file
+        and _same_work(replace(row, kind=other.kind), other)
+        for other in rows
+    )
+
+
+def _guess_contradicted(row: Work, asked_kind: str, rows: list) -> bool:
+    """Whether a source that knows says the work of *row* is not of *asked_kind*."""
+    return any(
+        not other.kind_guessed
+        and other.kind != asked_kind
+        and _same_work(replace(row, kind=other.kind), other)
+        for other in rows
+    )
+
+
 #: DOIs given by preprint servers: the published version of the same work has another.
 _PREPRINT_DOI = re.compile(
     r"10\.(?:1101|2139|20944|21203|26434|31219|31222|31223|31224|31228|31229|31234"
@@ -1087,6 +1135,8 @@ def _file_rank(work_kind: str) -> Callable[[FileLink], tuple]:
 def _merge_two(a: Work, b: Work) -> Work:
     """*a* completed by *b*. Only files as open as the row itself are kept on it."""
     best, other = sorted((a, b), key=lambda w: ACCESS_ORDER.index(w.access))
+    if best.kind_guessed and not other.kind_guessed:
+        best = replace(best, kind=other.kind, kind_guessed=False)
     files = list(best.files)
     if other.access == best.access:
         files += [
@@ -1224,23 +1274,47 @@ def lookup(
             text=f"{book.title} {' '.join(sorted(_surnames(book.authors))[:1])}",
         )
         more, more_problems = _ask_all(
-            named, chosen, limit=max(limit, PER_SOURCE), workers=workers
+            named,
+            {n: s for n, s in chosen.items() if s is not core},  # it has no ISBNs
+            limit=max(limit, PER_SOURCE),
+            workers=workers,
         )
         works += more
         problems.update(more_problems)
 
-    works = merge_works(
-        w
-        for w in works
-        if _is_asked_for(asked, w)
-        and _coverage(asked, w) >= MIN_COVERAGE
-        and (not asked.kind or w.kind == asked.kind)
-    )
+    kept = []
+    for w in works:
+        if not _is_asked_for(asked, w):
+            continue
+        if _coverage(asked, w) < MIN_COVERAGE:
+            # (a title made up from an ISBN is not one the person typed)
+            if query.isbn or not _is_main_title_of(asked, w):
+                continue
+        if asked.kind and w.kind != asked.kind:
+            # A guess yields to the kind asked for, unless an identifier was given.
+            if not w.kind_guessed or query.by_id or _guess_contradicted(w, asked.kind, works):
+                continue
+        kept.append(w)
+    # Merged under the guess, so that it never takes over a row of a known kind.
+    merged = merge_works(kept)
+    if asked.kind:
+        merged = [
+            replace(w, kind=asked.kind) if w.kind_guessed else w
+            for w in merged
+            if not _is_known_already(w, asked.kind, merged)
+        ]
+    works = [
+        replace(w, note="; ".join(filter(None, (w.note, _CUT_TITLE_NOTE))))
+        if _coverage(asked, w) < MIN_COVERAGE
+        else w
+        for w in merged
+    ]
     works.sort(
         key=lambda w: (
             bool(query.isbn) and query.isbn not in w.isbns,
             -round(_match(asked, w), 1),
             bool(asked.year) and w.year[:4] != asked.year,
+            w.kind_guessed,
             ACCESS_ORDER.index(w.access),
             -len(w.sources),
         )
