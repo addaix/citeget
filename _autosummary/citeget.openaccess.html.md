@@ -120,7 +120,7 @@ What the user typed, read as an identifier or as words.
 
 Every source asked by default, by name.
 
-### *class* citeget.openaccess.Work(title, authors='', year='', kind='article', access='closed', doi='', arxiv_id='', isbns=(), files=(), sources=(), license='', page='', open_pages=(), note='', borrow_page='')
+### *class* citeget.openaccess.Work(title, authors='', year='', kind='article', access='closed', doi='', arxiv_id='', isbns=(), files=(), sources=(), license='', page='', open_pages=(), note='', borrow_page='', kind_guessed=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
