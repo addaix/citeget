@@ -576,3 +576,16 @@ def test_a_row_with_the_whole_title_carries_no_cut_title_note(web, monkeypatch):
     monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [full, cut])
     (work,) = lookup(f"{FULL_TITLE} Khorikov", sources=["Test"]).works
     assert work.title == FULL_TITLE and not work.note
+
+
+def test_a_guessed_twin_with_the_only_file_is_kept(web, monkeypatch):
+    book = Work(FULL_TITLE, "Vladimir Khorikov", kind="book", access="open")
+    twin = replace(
+        book,
+        kind="article",
+        kind_guessed=True,
+        files=(FileLink("https://core.ac.uk/a.pdf", source="CORE"),),
+    )
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [book, twin])
+    works = lookup(f"{FULL_TITLE} Khorikov", kind="book", sources=["Test"]).works
+    assert [bool(w.files) for w in works] == [False, True]

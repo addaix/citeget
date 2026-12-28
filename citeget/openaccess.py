@@ -1064,6 +1064,7 @@ def _is_known_already(row: Work, asked_kind: str, rows: list) -> bool:
         not other.kind_guessed
         and other.kind == asked_kind
         and ACCESS_ORDER.index(other.access) <= ACCESS_ORDER.index(row.access)
+        and (other.files or not row.files)  # never drop the only direct file
         and _same_work(replace(row, kind=other.kind), other)
         for other in rows
     )
