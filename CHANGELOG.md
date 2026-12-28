@@ -8,6 +8,7 @@
 
 ### Fixed
 - **A book's full title finds it** (#69). A record listed under a main title of two or more words ("Unit Testing") is kept when its author is named too, and with `-k book` a source's guess that a work is an article (CORE) no longer drops it.
+- **Links with a bracket in their tooltip, and links after an unclosed one, give the right URLs** (#67). A long run of `[` before an unclosed link is no longer slow.
 - **A URL ends where the link around it does.** In `[1] [Title](https://a.example)`, the form `citeget number` writes, the URL had the closing bracket at its end, and `citeget fetch` listed it a second time. URLs with parentheses of their own stay whole.
 - **DjVu, FB2, CHM and DOC downloads are kept.** They were taken for error pages and deleted.
 - **Titles in any script are told apart in search results.** All Cyrillic or Chinese titles of one year counted as one book, and so did a Latin title by several authors whose names are in another script.

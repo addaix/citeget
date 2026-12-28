@@ -6,7 +6,7 @@ import pytest
 
 from citeget.acquire_references import _make_ref_basename, parse_reference
 from citeget.extract import markdown_link_extractor
-from citeget.fetch import extract_urls_from_text
+from citeget.fetch import MD_LINK_RE, extract_urls_from_text
 
 A = "https://a.example/tides"
 
@@ -102,4 +102,57 @@ def test_a_hostile_line_takes_no_time(tail):
     start = time.perf_counter()
     parse_reference(A + tail)
     extract_urls_from_text(f"[x]({A}{tail}")
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize(
+    "tooltip", ['"Mercury (planet)"', "'Mercury (planet)'", '"one)"']
+)
+def test_a_tooltip_with_brackets_is_not_part_of_the_url(tooltip):
+    (ref,) = markdown_link_extractor()(f"[X]({A}/Mercury {tooltip})")
+    assert ref.url == f"{A}/Mercury"
+    assert extract_urls_from_text(f"[X]({A}/Mercury {tooltip})")[0].url == ref.url
+
+
+def test_a_link_after_an_unclosed_one_is_listed():
+    text = f"(see [X]({A}/Tide_(sea) and [Y]({A}/2))"
+    assert f"{A}/2" in [r.url for r in markdown_link_extractor()(text)]
+
+
+def test_a_url_may_hold_a_closing_square_bracket():
+    (ref,) = markdown_link_extractor()(f"[X]({A}?f[a]=1&g=[b])")
+    assert ref.url == f"{A}?f[a]=1&g=[b]"
+
+
+def test_a_long_run_of_brackets_before_an_unclosed_link_takes_no_time():
+    start = time.perf_counter()
+    extract_urls_from_text("[" * 10_000 + f"]({A}/" + "x" * 10_000)
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("between", [" and ", "\n", ", "])
+def test_an_unclosed_link_does_not_take_in_the_next_one(between):
+    text = f"[X]({A}/1{between}[Y]({A}/2)"
+    assert [(r.title, r.url) for r in markdown_link_extractor()(text)] == [("Y", f"{A}/2")]
+    assert [e.url for e in extract_urls_from_text(text)] == [f"{A}/2", f"{A}/1"]
+
+
+def test_a_url_with_brackets_inside_brackets_stays_whole():
+    (ref,) = markdown_link_extractor()(f"[X]({A}/q[1](2))")
+    assert ref.url == f"{A}/q[1](2)"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "[" * 4_000 + "](" + " " * 4_000 + "x)",
+        "[" * 5_000 + f"]({A}/" + "x" * 5_000 + f"[Y]({A}/2)",
+        f"[x]({A}/a]" * 1_500,
+        f"[x]({A} b" * 1_500 + ")",
+    ],
+    ids=["spaces", "brackets", "square", "unclosed"],
+)
+def test_a_hostile_run_of_links_takes_no_time(line):
+    start = time.perf_counter()
+    list(MD_LINK_RE.finditer(line))
     assert time.perf_counter() - start < 5
