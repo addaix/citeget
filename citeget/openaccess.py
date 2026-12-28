@@ -164,6 +164,7 @@ class Work:
     open_pages: tuple = ()  # pages of its open copies, where a file may be linked
     note: str = ""
     borrow_page: str = ""  # where the Internet Archive lends it
+    kind_guessed: bool = False  # the source does not say: never filtered out by kind
 
 
 @dataclass(frozen=True)
@@ -578,7 +579,7 @@ def core(query: Query, limit: int) -> list[Work]:
 
     Its download host answers programs with a browser check, so no file is listed.
     """
-    if query.isbn or query.kind == "book":
+    if query.isbn:
         return []
     if query.doi:
         q = f'doi:"{query.doi}"'
@@ -595,14 +596,15 @@ def core(query: Query, limit: int) -> list[Work]:
     for w in _dicts(body.get("results")):
         doi, arxiv_id = _split_doi(w.get("doi") or "")
         url = _https(w.get("downloadUrl"))
+        document_type = str(w.get("documentType") or "").lower()
         works.append(
             Work(
                 title=w.get("title") or "",
                 authors=_join(a.get("name") for a in _dicts(w.get("authors"))),
                 year=str(w.get("yearPublished") or ""),
-                kind="book"
-                if "book" in str(w.get("documentType") or "").lower()
-                else "article",
+                kind="book" if "book" in document_type else "article",
+                # CORE calls published books "research" or "unknown" too
+                kind_guessed=document_type in ("", "research", "unknown"),
                 access="open" if url else "closed",
                 doi=doi,
                 arxiv_id=arxiv_id or w.get("arxivId") or "",
@@ -1032,6 +1034,25 @@ def _coverage(query: Query, work: Work) -> float:
     )
 
 
+def _is_main_title_of(query: Query, work: Work) -> bool:
+    """Whether *work* is listed under the start of the title asked for, by an author
+    also named. One word is not enough: "Dune" is not "Dune Messiah".
+
+    >>> cut = Work("Unit Testing", "Vladimir Khorikov", kind="book")
+    >>> _is_main_title_of(parse_query("unit testing principles khorikov"), cut)
+    True
+    """
+
+    def sequence(text: str) -> list:
+        return [w for w in _fold(text).split() if w not in TITLE_STOPWORDS]
+
+    wanted, title = sequence(query.text), sequence(work.title)
+    if work.kind != "book" or len(title) < 2 or not _surnames(work.authors) & set(wanted):
+        return False
+    names = set(sequence(work.authors))
+    return [w for w in wanted if w not in names][: len(title)] == title
+
+
 #: DOIs given by preprint servers: the published version of the same work has another.
 _PREPRINT_DOI = re.compile(
     r"10\.(?:1101|2139|20944|21203|26434|31219|31222|31223|31224|31228|31229|31234"
@@ -1229,11 +1250,13 @@ def lookup(
         works += more
         problems.update(more_problems)
 
+    if asked.kind and not query.isbn:  # a guess yields to the kind asked for
+        works = [replace(w, kind=asked.kind) if w.kind_guessed else w for w in works]
     works = merge_works(
         w
         for w in works
         if _is_asked_for(asked, w)
-        and _coverage(asked, w) >= MIN_COVERAGE
+        and (_coverage(asked, w) >= MIN_COVERAGE or _is_main_title_of(asked, w))
         and (not asked.kind or w.kind == asked.kind)
     )
     works.sort(

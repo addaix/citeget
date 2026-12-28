@@ -445,3 +445,53 @@ def test_the_work_with_the_isbn_asked_for_comes_first(web, monkeypatch):
     monkeypatch.setitem(L.SOURCES, "Test", source)
     first = lookup("9780262033848", sources=["Test"]).works[0]
     assert first.isbns == ("9780262033848",)
+
+
+FULL_TITLE = "Unit Testing Principles, Practices, and Patterns"
+
+
+@pytest.mark.parametrize("kind", ["", "book"])
+@pytest.mark.parametrize(
+    "asked", [f"{FULL_TITLE} Khorikov", f"Vladimir Khorikov {FULL_TITLE}"]
+)
+def test_a_record_cut_to_the_main_title_answers_the_full_title(
+    web, monkeypatch, asked, kind
+):
+    row = Work("Unit Testing", "Vladimir Khorikov", kind="book")
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [row])
+    found = lookup(asked, kind=kind, sources=["Test"])
+    assert [w.title for w in found.works] == ["Unit Testing"]
+    assert not found.is_clear  # part of the title only: the person chooses
+
+
+@pytest.mark.parametrize(
+    "asked, title, authors",
+    [
+        ("Foundation and Empire Special Edition Asimov", "Foundation", "Isaac Asimov"),
+        ("Dune Messiah Special Edition Herbert", "Dune", "Frank Herbert"),
+        (f"{FULL_TITLE} Khorikov", "Unit Testing", "Ann Shore"),
+        (FULL_TITLE, "Unit Testing", "Vladimir Khorikov"),
+        (f"{FULL_TITLE} Khorikov", "Testing Principles", "Vladimir Khorikov"),
+    ],
+)
+def test_another_book_with_a_shorter_title_is_still_refused(
+    web, monkeypatch, asked, title, authors
+):
+    assert not ask(monkeypatch, asked, Work(title, authors, kind="book")).works
+
+
+@pytest.mark.parametrize(
+    "document_type, listed", [("research", True), (None, True), ("slides", False)]
+)
+def test_a_book_the_source_only_guesses_to_be_an_article_is_kept(
+    web, monkeypatch, document_type, listed
+):
+    record = {
+        "id": 3,
+        "title": FULL_TITLE,
+        "authors": [{"name": "Khorikov, Vladimir"}],
+        "documentType": document_type,
+    }
+    monkeypatch.setattr(L, "_get_json", lambda url, **kwargs: {"results": [record]})
+    found = lookup(f"{FULL_TITLE} Khorikov", kind="book", sources=["CORE"])
+    assert [w.kind for w in found.works] == (["book"] if listed else [])
