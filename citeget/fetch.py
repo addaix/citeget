@@ -85,13 +85,16 @@ URL_RE = re.compile(
 )
 #: What may stand between the url of a link and its closing bracket: a tooltip.
 _END_OF_LINK = r"""(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)"""
+#: A ``]`` that does not open another link: a url stops before one that does.
+_NO_NEW_LINK = r"\](?!\(\s*https?://)"
 #: ``[anchor](url)`` or ``[anchor](url "tooltip")``. The url may hold balanced
 #: parentheses; when that does not fit, it is all there is up to the first ``)``.
+#: The bound on the anchor and the look ahead for a ``)`` keep hostile lines fast.
 MD_LINK_RE = re.compile(
-    r"\[([^\]]*)\]\(\s*(?=[^)]*\))("
-    r"https?://(?:[^\s()\]]|\](?!\()|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+"
+    r"\[([^\]]{0,1000})\]\((?=[^)]*\))\s*("
+    rf"https?://(?:[^\s()\]]|{_NO_NEW_LINK}|\((?:[^\s()]|\([^\s()]*\))*\)|[ ](?![\s\"')]))+"
     rf"(?={_END_OF_LINK})"
-    r"|https?://[^)]+(?=\))"
+    rf"|https?://(?:[^)\]]|{_NO_NEW_LINK})+(?=\))"
     rf"){_END_OF_LINK}"
 )
 REF_LINK_RE = re.compile(r"^\[(\d+)\]\s*(.*?)(https?://\S+)", re.MULTILINE)

@@ -6,7 +6,7 @@ import pytest
 
 from citeget.acquire_references import _make_ref_basename, parse_reference
 from citeget.extract import markdown_link_extractor
-from citeget.fetch import extract_urls_from_text
+from citeget.fetch import MD_LINK_RE, extract_urls_from_text
 
 A = "https://a.example/tides"
 
@@ -127,4 +127,32 @@ def test_a_url_may_hold_a_closing_square_bracket():
 def test_a_long_run_of_brackets_before_an_unclosed_link_takes_no_time():
     start = time.perf_counter()
     extract_urls_from_text("[" * 10_000 + f"]({A}/" + "x" * 10_000)
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("between", [" and ", "\n", ", "])
+def test_an_unclosed_link_does_not_take_in_the_next_one(between):
+    text = f"[X]({A}/1{between}[Y]({A}/2)"
+    assert [(r.title, r.url) for r in markdown_link_extractor()(text)] == [("Y", f"{A}/2")]
+    assert [e.url for e in extract_urls_from_text(text)] == [f"{A}/2", f"{A}/1"]
+
+
+def test_a_url_with_brackets_inside_brackets_stays_whole():
+    (ref,) = markdown_link_extractor()(f"[X]({A}/q[1](2))")
+    assert ref.url == f"{A}/q[1](2)"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "[" * 4_000 + "](" + " " * 4_000 + "x)",
+        "[" * 5_000 + f"]({A}/" + "x" * 5_000 + f"[Y]({A}/2)",
+        f"[x]({A}/a]" * 1_500,
+        f"[x]({A} b" * 1_500 + ")",
+    ],
+    ids=["spaces", "brackets", "square", "unclosed"],
+)
+def test_a_hostile_run_of_links_takes_no_time(line):
+    start = time.perf_counter()
+    list(MD_LINK_RE.finditer(line))
     assert time.perf_counter() - start < 5
