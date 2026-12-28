@@ -103,3 +103,28 @@ def test_a_hostile_line_takes_no_time(tail):
     parse_reference(A + tail)
     extract_urls_from_text(f"[x]({A}{tail}")
     assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize(
+    "tooltip", ['"Mercury (planet)"', "'Mercury (planet)'", '"one)"']
+)
+def test_a_tooltip_with_brackets_is_not_part_of_the_url(tooltip):
+    (ref,) = markdown_link_extractor()(f"[X]({A}/Mercury {tooltip})")
+    assert ref.url == f"{A}/Mercury"
+    assert extract_urls_from_text(f"[X]({A}/Mercury {tooltip})")[0].url == ref.url
+
+
+def test_a_link_after_an_unclosed_one_is_listed():
+    text = f"(see [X]({A}/Tide_(sea) and [Y]({A}/2))"
+    assert f"{A}/2" in [r.url for r in markdown_link_extractor()(text)]
+
+
+def test_a_url_may_hold_a_closing_square_bracket():
+    (ref,) = markdown_link_extractor()(f"[X]({A}?f[a]=1&g=[b])")
+    assert ref.url == f"{A}?f[a]=1&g=[b]"
+
+
+def test_a_long_run_of_brackets_before_an_unclosed_link_takes_no_time():
+    start = time.perf_counter()
+    extract_urls_from_text("[" * 10_000 + f"]({A}/" + "x" * 10_000)
+    assert time.perf_counter() - start < 5
