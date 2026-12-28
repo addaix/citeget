@@ -1,6 +1,7 @@
 """The open-source search: sources, merging, ranking, and what it never contacts."""
 
 import json
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 import pytest
@@ -495,3 +496,53 @@ def test_a_book_the_source_only_guesses_to_be_an_article_is_kept(
     monkeypatch.setattr(L, "_get_json", lambda url, **kwargs: {"results": [record]})
     found = lookup(f"{FULL_TITLE} Khorikov", kind="book", sources=["CORE"])
     assert [w.kind for w in found.works] == (["book"] if listed else [])
+
+
+def test_a_row_kept_for_its_main_title_says_so(web, monkeypatch):
+    row = Work("Clean Code", "Mariano Anaya", kind="book")
+    (work,) = ask(monkeypatch, "Clean Code in Python Second Edition Anaya", row).works
+    assert work.note == "listed under the first words of the title only"
+
+
+def test_a_title_holding_the_authors_name_is_found(web, monkeypatch):
+    row = Work("Gordon Ramsay", "Gordon Ramsay", kind="book")
+    asked = "Gordon Ramsay Ultimate Cookery Course Recipes"
+    assert ask(monkeypatch, asked, row).works
+
+
+def test_a_guess_does_not_take_over_the_book_that_is_lent(web, monkeypatch):
+    lent = Work("Unit Testing", "Vladimir Khorikov", kind="book", access="borrow")
+    paper = Work(
+        "Unit Testing",
+        "Vladimir Khorikov",
+        access="open",
+        doi="10.1000/paper",
+        kind_guessed=True,
+    )
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [paper, lent])
+    found = lookup("unit testing khorikov", kind="book", sources=["Test"])
+    assert [(w.access, w.kind) for w in found.works] == [
+        ("borrow", "book"),
+        ("open", "book"),
+    ]
+    assert not found.is_clear
+
+
+@pytest.mark.parametrize("asked", ["10.1000/dl", "deep learning lecun"])
+def test_a_guess_is_not_believed_against_a_source_that_knows(web, monkeypatch, asked):
+    known = Work("Deep learning", "Yann LeCun", doi="10.1000/dl")
+    guess = replace(known, access="open", kind_guessed=True)
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [known, guess])
+    assert not lookup(asked, kind="book", sources=["Test"]).works
+
+
+def test_an_isbn_still_names_one_book(web, monkeypatch):
+    isbn = "9781617296277"
+    full = Work(
+        FULL_TITLE, "Vladimir Khorikov", kind="book", isbns=(isbn,), sources=("Test",)
+    )
+    cut = Work("Unit Testing", "Vladimir Khorikov", kind="book")
+    monkeypatch.setitem(L.SOURCES, "Test", lambda q, limit: [full if q.isbn else cut])
+    found = lookup(isbn, sources=["Test"])
+    assert [w.title for w in found.works] == [FULL_TITLE]
+    assert found.is_clear

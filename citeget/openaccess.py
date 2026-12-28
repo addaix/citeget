@@ -1036,7 +1036,8 @@ def _coverage(query: Query, work: Work) -> float:
 
 def _is_main_title_of(query: Query, work: Work) -> bool:
     """Whether *work* is listed under the start of the title asked for, by an author
-    also named. One word is not enough: "Dune" is not "Dune Messiah".
+    also named. One word is not enough: "Dune" is not "Dune Messiah". Two can still
+    be another book by that author, so such a row says so in its ``note``.
 
     >>> cut = Work("Unit Testing", "Vladimir Khorikov", kind="book")
     >>> _is_main_title_of(parse_query("unit testing principles khorikov"), cut)
@@ -1049,8 +1050,22 @@ def _is_main_title_of(query: Query, work: Work) -> bool:
     wanted, title = sequence(query.text), sequence(work.title)
     if work.kind != "book" or len(title) < 2 or not _surnames(work.authors) & set(wanted):
         return False
-    names = set(sequence(work.authors))
-    return [w for w in wanted if w not in names][: len(title)] == title
+    names = set(sequence(work.authors))  # a title may hold one of them, too
+    without_names = [w for w in wanted if w not in names]
+    return title in (wanted[: len(title)], without_names[: len(title)])
+
+
+_CUT_TITLE_NOTE = "listed under the first words of the title only"
+
+
+def _guess_contradicted(row: Work, asked_kind: str, rows: list) -> bool:
+    """Whether a source that knows says the work of *row* is not of *asked_kind*."""
+    return any(
+        not other.kind_guessed
+        and other.kind != asked_kind
+        and _same_work(replace(row, kind=other.kind), other)
+        for other in rows
+    )
 
 
 #: DOIs given by preprint servers: the published version of the same work has another.
@@ -1245,25 +1260,39 @@ def lookup(
             text=f"{book.title} {' '.join(sorted(_surnames(book.authors))[:1])}",
         )
         more, more_problems = _ask_all(
-            named, chosen, limit=max(limit, PER_SOURCE), workers=workers
+            named,
+            {n: s for n, s in chosen.items() if s is not core},  # it has no ISBNs
+            limit=max(limit, PER_SOURCE),
+            workers=workers,
         )
         works += more
         problems.update(more_problems)
 
-    if asked.kind and not query.isbn:  # a guess yields to the kind asked for
-        works = [replace(w, kind=asked.kind) if w.kind_guessed else w for w in works]
-    works = merge_works(
-        w
-        for w in works
-        if _is_asked_for(asked, w)
-        and (_coverage(asked, w) >= MIN_COVERAGE or _is_main_title_of(asked, w))
-        and (not asked.kind or w.kind == asked.kind)
-    )
+    kept = []
+    for w in works:
+        if not _is_asked_for(asked, w):
+            continue
+        if _coverage(asked, w) < MIN_COVERAGE:
+            # (a title made up from an ISBN is not one the person typed)
+            if query.isbn or not _is_main_title_of(asked, w):
+                continue
+            w = replace(w, note="; ".join(filter(None, (w.note, _CUT_TITLE_NOTE))))
+        if asked.kind and w.kind != asked.kind:
+            # A guess yields to the kind asked for, unless an identifier was given.
+            if not w.kind_guessed or query.by_id or _guess_contradicted(w, asked.kind, works):
+                continue
+        kept.append(w)
+    # Merged under the guess, so that it never takes over a row of a known kind.
+    works = [
+        replace(w, kind=asked.kind) if asked.kind and w.kind_guessed else w
+        for w in merge_works(kept)
+    ]
     works.sort(
         key=lambda w: (
             bool(query.isbn) and query.isbn not in w.isbns,
             -round(_match(asked, w), 1),
             bool(asked.year) and w.year[:4] != asked.year,
+            w.kind_guessed,
             ACCESS_ORDER.index(w.access),
             -len(w.sources),
         )
